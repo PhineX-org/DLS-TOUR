@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DLS Tournament — Admin Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold: #f59e0b;
+  --gold-light: #fcd34d;
+  --dark: #060912;
+  --dark2: #0d1526;
+  --dark3: #161f35;
+  --dark4: #1e2d47;
+  --dark5: #263656;
+  --text: #e2e8f0;
+  --text-muted: #94a3b8;
+  --red: #ef4444;
+  --green: #22c55e;
+  --blue: #3b82f6;
+  --orange: #f97316;
+  --radius: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--dark); color: var(--text); font-family: 'Outfit', sans-serif; min-height: 100vh; }
+.bg-pattern { position: fixed; inset: 0; background: radial-gradient(ellipse at 20% 50%, #1a2a4a22 0%, transparent 60%), radial-gradient(ellipse at 80% 20%, #f59e0b11 0%, transparent 50%); pointer-events: none; z-index: 0; }
+
+/* NAV */
+nav { background: var(--dark2); border-bottom: 1px solid var(--dark5); padding: 0 24px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+.nav-logo { font-family: 'Bebas Neue', sans-serif; font-size: 22px; color: var(--gold); letter-spacing: 2px; }
+.nav-badge { background: var(--gold); color: #000; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+.nav-right { display: flex; align-items: center; gap: 12px; }
+#logout-btn { background: var(--dark4); border: 1px solid var(--dark5); color: var(--text-muted); padding: 6px 14px; border-radius: 8px; cursor: pointer; font-family: 'Outfit', sans-serif; font-size: 13px; transition: all .2s; }
+#logout-btn:hover { background: var(--dark5); color: var(--text); }
+
+/* LOGIN OVERLAY */
+#login-overlay { position: fixed; inset: 0; background: var(--dark); display: flex; align-items: center; justify-content: center; z-index: 999; }
+.login-box { background: var(--dark2); border: 1px solid var(--dark5); border-radius: 20px; padding: 48px; width: 100%; max-width: 400px; text-align: center; }
+.login-icon { font-size: 48px; margin-bottom: 16px; }
+.login-box h2 { font-family: 'Bebas Neue'; font-size: 32px; color: var(--gold); letter-spacing: 3px; margin-bottom: 8px; }
+.login-box p { color: var(--text-muted); font-size: 14px; margin-bottom: 32px; }
+.input-group { margin-bottom: 16px; text-align: left; }
+.input-group label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; }
+.input-group input { width: 100%; background: var(--dark3); border: 1px solid var(--dark5); border-radius: 10px; padding: 12px 16px; color: var(--text); font-family: 'Outfit'; font-size: 15px; outline: none; transition: border-color .2s; }
+.input-group input:focus { border-color: var(--gold); }
+
+/* BUTTONS */
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 10px; font-family: 'Outfit'; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all .2s; }
+.btn-gold { background: var(--gold); color: #000; }
+.btn-gold:hover { background: var(--gold-light); transform: translateY(-1px); }
+.btn-outline { background: transparent; border: 1px solid var(--dark5); color: var(--text); }
+.btn-outline:hover { background: var(--dark4); border-color: var(--dark4); }
+.btn-danger { background: #7f1d1d; border: 1px solid #ef4444; color: #fca5a5; }
+.btn-danger:hover { background: #991b1b; }
+.btn-green { background: #14532d; border: 1px solid #22c55e; color: #86efac; }
+.btn-green:hover { background: #166534; }
+.btn-full { width: 100%; justify-content: center; }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+
+/* MAIN */
+main { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
+.page-title { font-family: 'Bebas Neue'; font-size: 40px; color: var(--gold); letter-spacing: 4px; margin-bottom: 4px; }
+.page-sub { color: var(--text-muted); font-size: 14px; margin-bottom: 32px; }
+
+/* WIZARD */
+.wizard-steps { display: flex; gap: 8px; margin-bottom: 32px; flex-wrap: wrap; }
+.step-indicator { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 30px; font-size: 13px; font-weight: 600; background: var(--dark3); border: 1px solid var(--dark5); color: var(--text-muted); transition: all .3s; }
+.step-indicator.active { background: var(--gold); color: #000; border-color: var(--gold); }
+.step-indicator.done { background: var(--dark4); border-color: var(--green); color: var(--green); }
+.step-dot { width: 20px; height: 20px; border-radius: 50%; background: currentColor; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #000; flex-shrink: 0; }
+
+/* CARDS */
+.card { background: var(--dark2); border: 1px solid var(--dark4); border-radius: var(--radius); padding: 24px; margin-bottom: 20px; }
+.card-title { font-family: 'Bebas Neue'; font-size: 22px; letter-spacing: 2px; color: var(--gold); margin-bottom: 16px; }
+.card-subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
+
+/* FORMAT CARDS */
+.format-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.format-card { background: var(--dark3); border: 2px solid var(--dark5); border-radius: 12px; padding: 20px; cursor: pointer; transition: all .2s; }
+.format-card:hover { border-color: var(--dark4); background: var(--dark4); }
+.format-card.selected { border-color: var(--gold); background: linear-gradient(135deg, var(--dark4), #2a1f00); }
+.format-icon { font-size: 32px; margin-bottom: 8px; }
+.format-name { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+.format-desc { font-size: 12px; color: var(--text-muted); }
+
+/* TEAM GRID */
+.team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.team-card { background: var(--dark3); border: 2px solid var(--dark5); border-radius: 12px; padding: 16px; cursor: pointer; transition: all .2s; text-align: center; }
+.team-card:hover { border-color: var(--dark4); }
+.team-card.selected { border-color: var(--gold); background: linear-gradient(135deg, var(--dark4), #2a1f00); }
+.team-logo-sm { width: 60px; height: 60px; object-fit: contain; margin: 0 auto 8px; display: block; }
+.team-name-sm { font-size: 12px; font-weight: 700; color: var(--text); }
+
+/* POWER RANKING */
+.rank-list { display: flex; flex-direction: column; gap: 8px; }
+.rank-item { background: var(--dark3); border: 1px solid var(--dark5); border-radius: 10px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; cursor: grab; transition: all .2s; }
+.rank-item:active { cursor: grabbing; opacity: 0.8; }
+.rank-item.dragging { background: var(--dark4); border-color: var(--gold); box-shadow: 0 8px 30px rgba(245,158,11,.3); }
+.rank-num { font-family: 'Bebas Neue'; font-size: 22px; color: var(--gold); width: 28px; }
+.rank-logo { width: 36px; height: 36px; object-fit: contain; }
+.rank-info { flex: 1; }
+.rank-name { font-weight: 700; font-size: 14px; }
+.rank-hint { font-size: 11px; color: var(--gold); margin-top: 2px; }
+.drag-handle { color: var(--text-muted); font-size: 16px; }
+
+/* NUMBER INPUT */
+.number-input-group { display: flex; align-items: center; gap: 12px; background: var(--dark3); border: 1px solid var(--dark5); border-radius: 10px; padding: 12px 16px; width: fit-content; }
+.num-btn { background: var(--dark5); border: none; color: var(--text); width: 32px; height: 32px; border-radius: 8px; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background .2s; }
+.num-btn:hover { background: var(--gold); color: #000; }
+.num-val { font-family: 'Bebas Neue'; font-size: 28px; color: var(--gold); min-width: 40px; text-align: center; }
+
+/* GROUP CONFIG */
+.group-config { background: var(--dark3); border: 1px solid var(--dark5); border-radius: 10px; padding: 16px; margin-top: 12px; }
+.group-config label { font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 8px; }
+select.styled { background: var(--dark4); border: 1px solid var(--dark5); border-radius: 8px; color: var(--text); padding: 8px 12px; font-family: 'Outfit'; font-size: 14px; outline: none; cursor: pointer; }
+select.styled:focus { border-color: var(--gold); }
+
+/* DASHBOARD TABS */
+.tabs { display: flex; gap: 4px; background: var(--dark2); border-radius: 12px; padding: 4px; width: fit-content; margin-bottom: 24px; }
+.tab { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text-muted); transition: all .2s; border: none; background: transparent; font-family: 'Outfit'; }
+.tab.active { background: var(--gold); color: #000; }
+.tab:hover:not(.active) { color: var(--text); background: var(--dark3); }
+
+/* MATCHES TABLE */
+.match-section { margin-bottom: 24px; }
+.section-label { font-family: 'Bebas Neue'; font-size: 18px; letter-spacing: 2px; color: var(--gold); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--dark4); }
+.match-row { background: var(--dark2); border: 1px solid var(--dark4); border-radius: var(--radius); padding: 16px; margin-bottom: 8px; display: grid; align-items: center; gap: 12px; grid-template-columns: 100px 1fr 120px 140px 80px auto; transition: border-color .2s; }
+.match-row:hover { border-color: var(--dark5); }
+.match-teams { display: flex; align-items: center; gap: 12px; justify-content: center; }
+.match-team { display: flex; align-items: center; gap: 8px; }
+.match-logo { width: 32px; height: 32px; object-fit: contain; }
+.match-team-name { font-size: 13px; font-weight: 700; }
+.vs-badge { background: var(--dark4); color: var(--text-muted); padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+.date-time-group { display: flex; flex-direction: column; gap: 4px; }
+.dt-input { background: var(--dark3); border: 1px solid var(--dark5); border-radius: 8px; color: var(--text); padding: 6px 10px; font-family: 'Outfit'; font-size: 12px; outline: none; width: 100%; }
+.dt-input:focus { border-color: var(--gold); }
+.status-select { background: var(--dark3); border: 1px solid var(--dark5); border-radius: 8px; color: var(--text); padding: 6px 10px; font-family: 'Outfit'; font-size: 12px; outline: none; width: 100%; cursor: pointer; }
+.status-select:focus { border-color: var(--gold); }
+.score-group { display: flex; align-items: center; gap: 6px; }
+.score-in { background: var(--dark3); border: 1px solid var(--dark5); border-radius: 8px; color: var(--gold); padding: 6px; font-family: 'Bebas Neue'; font-size: 18px; text-align: center; width: 40px; outline: none; }
+.score-in:focus { border-color: var(--gold); }
+.score-dash { color: var(--text-muted); font-size: 16px; font-weight: 700; }
+.match-actions { display: flex; gap: 6px; }
+.action-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--dark5); background: var(--dark3); color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: all .2s; }
+.action-btn:hover { background: var(--dark4); color: var(--text); border-color: var(--gold); }
+.action-btn.has-data { border-color: var(--gold); color: var(--gold); }
+
+/* STATUS BADGES */
+.status-badge { padding: 3px 8px; border-radius: 20px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+.s-not_started { background: #1e293b; color: #64748b; }
+.s-live { background: #14532d; color: #4ade80; animation: pulse-live 1.5s infinite; }
+.s-ht { background: #1c1917; color: #a8a29e; }
+.s-ft { background: #1e1b4b; color: #818cf8; }
+.s-cancelled { background: #450a0a; color: #f87171; }
+.s-delayed { background: #431407; color: #fb923c; }
+@keyframes pulse-live { 0%,100%{opacity:1} 50%{opacity:.6} }
+
+/* GOALS MODAL */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: flex; align-items: center; justify-content: center; z-index: 200; opacity: 0; pointer-events: none; transition: opacity .3s; }
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal { background: var(--dark2); border: 1px solid var(--dark4); border-radius: 20px; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; padding: 32px; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+.modal-title { font-family: 'Bebas Neue'; font-size: 28px; color: var(--gold); letter-spacing: 3px; }
+.modal-close { background: var(--dark4); border: none; color: var(--text-muted); width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-size: 18px; transition: all .2s; }
+.modal-close:hover { background: var(--red); color: white; }
+.goal-entry { background: var(--dark3); border: 1px solid var(--dark4); border-radius: 12px; padding: 16px; margin-bottom: 12px; position: relative; }
+.goal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.goal-label { font-size: 12px; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: 1px; }
+.goal-fields { display: grid; grid-template-columns: 1fr 1fr 60px; gap: 8px; }
+.goal-input { background: var(--dark4); border: 1px solid var(--dark5); border-radius: 8px; color: var(--text); padding: 8px 12px; font-family: 'Outfit'; font-size: 13px; outline: none; width: 100%; }
+.goal-input:focus { border-color: var(--gold); }
+.goal-input::placeholder { color: var(--text-muted); }
+.add-goal-row { display: flex; gap: 8px; margin-top: 12px; }
+.team-select-btns { display: flex; gap: 8px; margin-bottom: 16px; }
+.tsb { flex: 1; padding: 10px; border-radius: 10px; border: 2px solid var(--dark5); background: var(--dark3); color: var(--text); font-family: 'Outfit'; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; justify-content: center; transition: all .2s; }
+.tsb:hover { border-color: var(--gold); }
+.tsb.active { border-color: var(--gold); background: linear-gradient(135deg, var(--dark4), #2a1f00); color: var(--gold); }
+.tsb img { width: 24px; height: 24px; object-fit: contain; }
+
+/* VIDEO MODAL */
+.video-section { margin-top: 16px; }
+.video-url-input { background: var(--dark3); border: 1px solid var(--dark5); border-radius: 10px; color: var(--text); padding: 12px 16px; font-family: 'Outfit'; font-size: 14px; outline: none; width: 100%; }
+.video-url-input:focus { border-color: var(--gold); }
+
+/* STANDINGS PREVIEW */
+.standings-table { width: 100%; border-collapse: collapse; }
+.standings-table th { background: var(--dark3); color: var(--text-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--dark4); }
+.standings-table td { padding: 10px 12px; border-bottom: 1px solid var(--dark3); font-size: 13px; vertical-align: middle; }
+.standings-table tr:last-child td { border-bottom: none; }
+.standings-table tr:hover td { background: var(--dark3); }
+.st-pos { font-family: 'Bebas Neue'; font-size: 18px; color: var(--text-muted); }
+.st-team { display: flex; align-items: center; gap: 10px; }
+.st-logo { width: 24px; height: 24px; object-fit: contain; }
+.st-pts { font-family: 'Bebas Neue'; font-size: 20px; color: var(--gold); }
+.st-gd { color: var(--green); font-weight: 700; }
+.st-gd.neg { color: var(--red); }
+
+/* NOTICE BOX */
+.notice { background: linear-gradient(135deg, #1c1400, #2a1f00); border: 1px solid var(--gold); border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; font-size: 14px; color: var(--text); }
+.notice strong { color: var(--gold); }
+
+/* ALERT */
+.alert { padding: 12px 16px; border-radius: 10px; font-size: 13px; margin-bottom: 16px; }
+.alert-error { background: #450a0a; border: 1px solid var(--red); color: #fca5a5; }
+.alert-success { background: #052e16; border: 1px solid var(--green); color: #86efac; }
+
+/* MATCHWEEK FILTER */
+.mw-filter { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.mw-btn { padding: 4px 12px; border-radius: 20px; border: 1px solid var(--dark5); background: var(--dark3); color: var(--text-muted); font-size: 12px; font-weight: 600; cursor: pointer; transition: all .2s; }
+.mw-btn.active { background: var(--gold); color: #000; border-color: var(--gold); }
+.mw-btn:hover:not(.active) { border-color: var(--dark4); color: var(--text); }
+
+/* RESPONSIVE */
+@media (max-width: 900px) {
+  .match-row { grid-template-columns: 1fr; }
+  .match-teams { justify-content: flex-start; }
+}
+@media (max-width: 600px) {
+  main { padding: 16px; }
+  .format-grid { grid-template-columns: 1fr 1fr; }
+  .team-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* RESET CONFIRM */
+.reset-section { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--dark4); display: flex; justify-content: space-between; align-items: center; }
+.reset-text { font-size: 13px; color: var(--text-muted); max-width: 400px; }
+
+/* BRACKET PREVIEW IN ADMIN */
+.bracket-preview { overflow-x: auto; }
+.bracket-round { display: flex; flex-direction: column; gap: 8px; }
+.bracket-match-preview { background: var(--dark3); border: 1px solid var(--dark5); border-radius: 8px; padding: 10px 14px; font-size: 12px; }
+.bmp-team { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.bmp-logo { width: 20px; height: 20px; object-fit: contain; }
+.bmp-bye { color: var(--text-muted); font-style: italic; }
+
+/* SUMMARY STATS */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-bottom: 24px; }
+.stat-card { background: var(--dark2); border: 1px solid var(--dark4); border-radius: 12px; padding: 16px; text-align: center; }
+.stat-val { font-family: 'Bebas Neue'; font-size: 36px; color: var(--gold); line-height: 1; }
+.stat-label { font-size: 11px; color: var(--text-muted); margin-top: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+
+.hidden { display: none !important; }
+.loading { display: flex; align-items: center; justify-content: center; padding: 40px; color: var(--text-muted); gap: 12px; }
+.spinner { width: 20px; height: 20px; border: 2px solid var(--dark5); border-top-color: var(--gold); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.save-indicator { position: fixed; bottom: 20px; right: 20px; background: var(--green); color: #fff; padding: 10px 20px; border-radius: 12px; font-size: 13px; font-weight: 600; transform: translateY(60px); transition: transform .3s; z-index: 300; }
+.save-indicator.show { transform: translateY(0); }
+</style>
+</head>
+<body>
+<div class="bg-pattern"></div>
+
+<!-- LOGIN OVERLAY -->
+<div id="login-overlay">
+  <div class="login-box">
+    <div class="login-icon">🔐</div>
+    <h2>ADMIN ACCESS</h2>
+    <p>Enter the admin password to manage the tournament</p>
+    <div id="login-error" class="alert alert-error hidden"></div>
+    <div class="input-group">
+      <label>Password</label>
+      <input type="password" id="admin-pw-input" placeholder="Enter admin password" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn btn-gold btn-full" onclick="doLogin()">ENTER ADMIN PANEL</button>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">⚽ DLS TOURNAMENT — ADMIN</div>
+  <div class="nav-right">
+    <a href="index.html" target="_blank" class="btn btn-outline btn-sm">View Public →</a>
+    <button id="logout-btn" onclick="doLogout()">Logout</button>
+  </div>
+</nav>
+
+<main>
+  <div id="loading-main" class="loading"><div class="spinner"></div> Loading tournament data...</div>
+
+  <!-- SETUP WIZARD (shown when no tournament) -->
+  <div id="setup-wizard" class="hidden">
+    <div class="page-title">TOURNAMENT SETUP</div>
+    <div class="page-sub">Create a new tournament for your DLS squad</div>
+
+    <div class="wizard-steps" id="wizard-steps"></div>
+    <div id="wizard-content"></div>
+  </div>
+
+  <!-- DASHBOARD (shown when tournament exists) -->
+  <div id="dashboard" class="hidden">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:8px;">
+      <div>
+        <div class="page-title" id="dash-title">TOURNAMENT DASHBOARD</div>
+        <div class="page-sub" id="dash-format-label"></div>
+      </div>
+    </div>
+
+    <div class="stats-grid" id="dash-stats"></div>
+
+    <div class="tabs" id="dash-tabs"></div>
+    <div id="dash-content"></div>
+
+    <div class="reset-section">
+      <div class="reset-text">⚠️ Resetting will delete all tournament data including matches, scores, and standings.</div>
+      <button class="btn btn-danger" onclick="confirmReset()">🗑️ Reset Tournament</button>
+    </div>
+  </div>
+</main>
+
+<!-- GOALS/VIDEO MODAL -->
+<div class="modal-overlay" id="match-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">MATCH DETAILS</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<div class="save-indicator" id="save-indicator">✓ Saved</div>
+
+<!-- FIREBASE & TEAMS -->
+<script src="teams.js"></script>
+<script src="firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+// ============================================================
+// INIT FIREBASE
+// ============================================================
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// ============================================================
+// AUTH
+// ============================================================
+let isAuthed = false;
+function doLogin() {
+  const pw = document.getElementById('admin-pw-input').value;
+  if (pw === ADMIN_PASSWORD) {
+    isAuthed = true;
+    document.getElementById('login-overlay').style.display = 'none';
+    initDashboard();
+  } else {
+    const el = document.getElementById('login-error');
+    el.textContent = 'Incorrect password. Try again.';
+    el.classList.remove('hidden');
+  }
+}
+function doLogout() {
+  isAuthed = false;
+  document.getElementById('login-overlay').style.display = 'flex';
+  document.getElementById('admin-pw-input').value = '';
+}
+
+// ============================================================
+// WIZARD STATE
+// ============================================================
+const wizardState = {
+  step: 1,
+  format: null,
+  selectedTeams: [],
+  rankedTeams: [],
+  matchesPerTeam: 1,
+  groupCount: 2,
+  knockoutAdvance: 2
+};
+
+const FORMATS = [
+  { id: 'knockout', name: 'Knockout', icon: '🏆', desc: 'Single elimination bracket' },
+  { id: 'league', name: 'League', icon: '📊', desc: 'Round-robin standings' },
+  { id: 'group', name: 'Group Stage', icon: '🔵', desc: 'Teams split into groups' },
+  { id: 'group_knockout', name: 'Group + Knockout', icon: '🔥', desc: 'Group stage then brackets' },
+  { id: 'league_knockout', name: 'League + Knockout', icon: '⚡', desc: 'Full league then playoffs' }
+];
+
+const STEPS = [
+  { id: 1, label: 'Format' },
+  { id: 2, label: 'Teams' },
+  { id: 3, label: 'Ranking' },
+  { id: 4, label: 'Settings' },
+  { id: 5, label: 'Generate' }
+];
+
+// ============================================================
+// INIT
+// ============================================================
+async function initDashboard() {
+  try {
+    const doc = await db.collection('tournament').doc('config').get();
+    document.getElementById('loading-main').classList.add('hidden');
+    if (doc.exists) {
+      showDashboard(doc.data());
+    } else {
+      showWizard();
+    }
+  } catch(e) {
+    document.getElementById('loading-main').innerHTML = `<div style="color:var(--red)">Firebase error: ${e.message}<br><br>Make sure you've filled in <strong>firebase-config.js</strong> with your project details and enabled Firestore.</div>`;
+  }
+}
+
+// ============================================================
+// WIZARD
+// ============================================================
+function showWizard() {
+  document.getElementById('setup-wizard').classList.remove('hidden');
+  document.getElementById('dashboard').classList.add('hidden');
+  renderWizardSteps();
+  renderWizardContent();
+}
+
+function renderWizardSteps() {
+  const el = document.getElementById('wizard-steps');
+  el.innerHTML = STEPS.map(s => {
+    let cls = 'step-indicator';
+    if (s.id === wizardState.step) cls += ' active';
+    else if (s.id < wizardState.step) cls += ' done';
+    return `<div class="${cls}"><span class="step-dot">${s.id < wizardState.step ? '✓' : s.id}</span>${s.label}</div>`;
+  }).join('');
+}
+
+function renderWizardContent() {
+  const c = document.getElementById('wizard-content');
+  switch(wizardState.step) {
+    case 1: c.innerHTML = renderStep1(); break;
+    case 2: c.innerHTML = renderStep2(); break;
+    case 3: c.innerHTML = renderStep3(); break;
+    case 4: c.innerHTML = renderStep4(); break;
+    case 5: c.innerHTML = renderStep5(); break;
+  }
+}
+
+function renderStep1() {
+  return `
+  <div class="card">
+    <div class="card-title">CHOOSE TOURNAMENT FORMAT</div>
+    <div class="format-grid">
+      ${FORMATS.map(f => `
+        <div class="format-card ${wizardState.format===f.id?'selected':''}" onclick="selectFormat('${f.id}')">
+          <div class="format-icon">${f.icon}</div>
+          <div class="format-name">${f.name}</div>
+          <div class="format-desc">${f.desc}</div>
+        </div>
+      `).join('')}
+    </div>
+    <div style="margin-top:24px;display:flex;justify-content:flex-end;">
+      <button class="btn btn-gold" onclick="wizStep(2)" ${!wizardState.format?'disabled':''}>Next: Select Teams →</button>
+    </div>
+  </div>`;
+}
+
+function selectFormat(id) {
+  wizardState.format = id;
+  renderWizardContent();
+}
+
+function renderStep2() {
+  const teamIds = Object.keys(TEAMS);
+  return `
+  <div class="card">
+    <div class="card-title">SELECT TEAMS</div>
+    <div class="card-subtitle">Choose which teams participate. You can select any number of teams.</div>
+    <div class="team-grid">
+      ${teamIds.map(id => {
+        const t = TEAMS[id];
+        const sel = wizardState.selectedTeams.includes(id);
+        return `<div class="team-card ${sel?'selected':''}" onclick="toggleTeam('${id}')">
+          <img class="team-logo-sm" src="${t.logo}" alt="${t.name}">
+          <div class="team-name-sm">${t.name}</div>
+          ${sel ? '<div style="color:var(--gold);font-size:18px;margin-top:4px;">✓</div>' : ''}
+        </div>`;
+      }).join('')}
+    </div>
+    <div style="margin-top:16px;font-size:13px;color:var(--text-muted);">Selected: <strong style="color:var(--gold)">${wizardState.selectedTeams.length} teams</strong></div>
+    <div style="margin-top:24px;display:flex;justify-content:space-between;">
+      <button class="btn btn-outline" onclick="wizStep(1)">← Back</button>
+      <button class="btn btn-gold" onclick="wizStep(3)" ${wizardState.selectedTeams.length < 2 ? 'disabled':''}>Next: Power Ranking →</button>
+    </div>
+  </div>`;
+}
+
+function toggleTeam(id) {
+  const idx = wizardState.selectedTeams.indexOf(id);
+  if (idx === -1) wizardState.selectedTeams.push(id);
+  else wizardState.selectedTeams.splice(idx, 1);
+  wizardState.rankedTeams = [...wizardState.selectedTeams];
+  renderWizardContent();
+}
+
+function renderStep3() {
+  const n = wizardState.selectedTeams.length;
+  const fmt = wizardState.format;
+  const needsKnockout = fmt === 'knockout' || fmt === 'group_knockout' || fmt === 'league_knockout';
+  const isPerfect = needsKnockout ? [2,4,8,16,32,64].includes(n) : true;
+  let byeMsg = '';
+  if (needsKnockout && !isPerfect) {
+    const bs = nextPow2(n);
+    const byes = bs - n;
+    byeMsg = `<div class="notice">⚡ <strong>${n} teams</strong> → bracket of <strong>${bs}</strong>. Top <strong>${byes} team${byes>1?'s':''}</strong> (by power rank) will skip the first knockout round.</div>`;
+  }
+  if (!wizardState.rankedTeams.length) wizardState.rankedTeams = [...wizardState.selectedTeams];
+  return `
+  <div class="card">
+    <div class="card-title">POWER RANKING</div>
+    <div class="card-subtitle">Drag to order teams by strength (rank 1 = strongest). This determines seeding and byes.</div>
+    ${byeMsg}
+    <div class="rank-list" id="rank-list">
+      ${wizardState.rankedTeams.map((id, i) => {
+        const t = TEAMS[id];
+        const bs = nextPow2(n); const byes = bs - n;
+        const hasBye = needsKnockout && !isPerfect && i < byes;
+        return `<div class="rank-item" draggable="true" data-id="${id}" ondragstart="dragStart(event)" ondragover="dragOver(event)" ondrop="dropRank(event)">
+          <div class="rank-num">${i+1}</div>
+          <img class="rank-logo" src="${t.logo}" alt="${t.name}">
+          <div class="rank-info">
+            <div class="rank-name">${t.name}</div>
+            ${hasBye ? '<div class="rank-hint">⚡ BYE — skips first round</div>' : ''}
+          </div>
+          <span class="drag-handle">⠿</span>
+        </div>`;
+      }).join('')}
+    </div>
+    <div style="margin-top:24px;display:flex;justify-content:space-between;">
+      <button class="btn btn-outline" onclick="wizStep(2)">← Back</button>
+      <button class="btn btn-gold" onclick="wizStep(4)">Next: Settings →</button>
+    </div>
+  </div>`;
+}
+
+function renderStep4() {
+  const fmt = wizardState.format;
+  const hasLeagueGroup = ['league','group','group_knockout','league_knockout'].includes(fmt);
+  const hasGroup = ['group','group_knockout'].includes(fmt);
+  const n = wizardState.selectedTeams.length;
+  let groupOpts = '';
+  if (hasGroup) {
+    for (let g = 2; g <= Math.floor(n/2); g++) {
+      groupOpts += `<option value="${g}" ${wizardState.groupCount===g?'selected':''}>${g} Groups (${Math.ceil(n/g)} teams each)</option>`;
+    }
+  }
+  return `
+  <div class="card">
+    <div class="card-title">TOURNAMENT SETTINGS</div>
+    ${hasLeagueGroup ? `
+    <div style="margin-bottom:24px;">
+      <label style="display:block;font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;">Matches Per Team (League/Group Stage)</label>
+      <div class="number-input-group">
+        <button class="num-btn" onclick="adjMPT(-1)">−</button>
+        <div class="num-val" id="mpt-val">${wizardState.matchesPerTeam}</div>
+        <button class="num-btn" onclick="adjMPT(1)">+</button>
+      </div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:8px;">Each team plays this many matches in the ${hasGroup?'group':'league'} stage.</div>
+    </div>` : ''}
+    ${hasGroup ? `
+    <div style="margin-bottom:24px;">
+      <label style="display:block;font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Number of Groups</label>
+      <select class="styled" onchange="wizardState.groupCount=parseInt(this.value)">${groupOpts}</select>
+    </div>
+    <div style="margin-bottom:24px;">
+      <label style="display:block;font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Teams Advancing Per Group (to Knockout)</label>
+      <div class="number-input-group">
+        <button class="num-btn" onclick="adjAdvance(-1)">−</button>
+        <div class="num-val" id="adv-val">${wizardState.knockoutAdvance}</div>
+        <button class="num-btn" onclick="adjAdvance(1)">+</button>
+      </div>
+    </div>` : ''}
+    <div style="margin-top:24px;display:flex;justify-content:space-between;">
+      <button class="btn btn-outline" onclick="wizStep(3)">← Back</button>
+      <button class="btn btn-gold" onclick="wizStep(5)">Preview & Generate →</button>
+    </div>
+  </div>`;
+}
+
+function adjMPT(d) {
+  wizardState.matchesPerTeam = Math.max(1, wizardState.matchesPerTeam + d);
+  document.getElementById('mpt-val').textContent = wizardState.matchesPerTeam;
+}
+function adjAdvance(d) {
+  const perGroup = Math.ceil(wizardState.selectedTeams.length / wizardState.groupCount);
+  wizardState.knockoutAdvance = Math.max(1, Math.min(perGroup - 1, wizardState.knockoutAdvance + d));
+  document.getElementById('adv-val').textContent = wizardState.knockoutAdvance;
+}
+
+function renderStep5() {
+  const { format, rankedTeams, matchesPerTeam, groupCount, knockoutAdvance } = wizardState;
+  const hasKO = ['knockout','group_knockout','league_knockout'].includes(format);
+  const hasLeague = format === 'league' || format === 'league_knockout';
+  const hasGroup = format === 'group' || format === 'group_knockout';
+
+  let preview = '';
+  if (hasKO && format === 'knockout') {
+    const bracket = generateBracket(rankedTeams);
+    preview = `<div class="card-subtitle">Knockout Bracket Preview:</div>
+    ${bracket.rounds.map((round, ri) => `
+      <div class="section-label">${roundName(ri, bracket.rounds.length)}</div>
+      <div class="bracket-round" style="margin-bottom:16px;">
+        ${round.map(m => `
+          <div class="bracket-match-preview">
+            <div class="bmp-team">
+              ${m.home ? `<img class="bmp-logo" src="${TEAMS[m.home]?.logo||''}" alt="">${TEAMS[m.home]?.name||''}` : '<span class="bmp-bye">BYE / TBD</span>'}
+            </div>
+            <div class="bmp-team">
+              ${m.away ? `<img class="bmp-logo" src="${TEAMS[m.away]?.logo||''}" alt="">${TEAMS[m.away]?.name||''}` : '<span class="bmp-bye">BYE / TBD</span>'}
+            </div>
+          </div>`).join('')}
+      </div>`).join('')}`;
+  }
+
+  const totalLeagueMatches = hasLeague ? Math.ceil(rankedTeams.length * matchesPerTeam / 2) : 0;
+  const totalGroupMatches = hasGroup ? Math.ceil(rankedTeams.length * matchesPerTeam / 2) : 0;
+
+  return `
+  <div class="card">
+    <div class="card-title">PREVIEW & GENERATE</div>
+    <div style="margin-bottom:20px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:14px;">
+        <div><span style="color:var(--text-muted)">Format:</span> <strong>${FORMATS.find(f=>f.id===format)?.name}</strong></div>
+        <div><span style="color:var(--text-muted)">Teams:</span> <strong>${rankedTeams.length}</strong></div>
+        ${hasLeague||hasGroup ? `<div><span style="color:var(--text-muted)">Matches/team:</span> <strong>${matchesPerTeam}</strong></div>` : ''}
+        ${hasGroup ? `<div><span style="color:var(--text-muted)">Groups:</span> <strong>${groupCount}</strong></div>` : ''}
+      </div>
+    </div>
+    ${preview}
+    <div style="margin-top:24px;display:flex;justify-content:space-between;">
+      <button class="btn btn-outline" onclick="wizStep(4)">← Back</button>
+      <button class="btn btn-gold" onclick="generateTournament()">🚀 GENERATE TOURNAMENT</button>
+    </div>
+  </div>`;
+}
+
+function wizStep(n) {
+  wizardState.step = n;
+  renderWizardSteps();
+  renderWizardContent();
+}
+
+// ============================================================
+// DRAG & DROP FOR RANKING
+// ============================================================
+let dragSrc = null;
+function dragStart(e) { dragSrc = e.currentTarget.dataset.id; e.currentTarget.classList.add('dragging'); }
+function dragOver(e) { e.preventDefault(); }
+function dropRank(e) {
+  e.preventDefault();
+  const target = e.currentTarget.dataset.id;
+  if (!dragSrc || dragSrc === target) return;
+  const arr = wizardState.rankedTeams;
+  const si = arr.indexOf(dragSrc), ti = arr.indexOf(target);
+  arr.splice(si, 1); arr.splice(ti, 0, dragSrc);
+  renderWizardContent();
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function nextPow2(n) { let p = 1; while (p < n) p *= 2; return p; }
+
+function generateBracket(teams) {
+  const n = teams.length;
+  const bs = nextPow2(n);
+  const byes = bs - n;
+  // Pad with nulls for byes (top seeds get byes)
+  const slots = [...teams, ...Array(byes).fill(null)];
+  // Standard seeding pairing: slot[0] vs slot[bs-1], slot[1] vs slot[bs-2], ...
+  const rounds = [];
+  const r1 = [];
+  for (let i = 0; i < bs/2; i++) {
+    r1.push({ home: slots[i], away: slots[bs-1-i], round: 0, match: i });
+  }
+  rounds.push(r1);
+  // Subsequent rounds are TBD
+  let size = bs / 4;
+  let roundIdx = 1;
+  while (size >= 1) {
+    const r = [];
+    for (let i = 0; i < size; i++) {
+      r.push({ home: null, away: null, round: roundIdx, match: i, tbd: true });
+    }
+    rounds.push(r);
+    size /= 2; roundIdx++;
+  }
+  return { rounds, bracketSize: bs };
+}
+
+function roundName(roundIdx, totalRounds) {
+  const remaining = totalRounds - roundIdx;
+  if (remaining === 0) return 'FINAL';
+  if (remaining === 1) return 'SEMI-FINALS';
+  if (remaining === 2) return 'QUARTER-FINALS';
+  if (remaining === 3) return 'ROUND OF 16';
+  return `ROUND ${roundIdx + 1}`;
+}
+
+function generateRoundRobin(teams, matchesPerTeam) {
+  const n = teams.length;
+  if (n < 2) return [];
+  const allMatches = [];
+  // Generate pairs
+  const pairs = [];
+  for (let i = 0; i < n; i++) {
+    for (let j = i+1; j < n; j++) {
+      pairs.push([teams[i], teams[j]]);
+    }
+  }
+  // Repeat pairs (home/away swap on even cycles) until each team has matchesPerTeam
+  const teamCount = {};
+  teams.forEach(t => teamCount[t] = 0);
+  let cycle = 0;
+  while (true) {
+    const cyclePairs = cycle % 2 === 0 ? pairs : pairs.map(([a,b]) => [b,a]);
+    for (const [home, away] of cyclePairs) {
+      if (teamCount[home] >= matchesPerTeam || teamCount[away] >= matchesPerTeam) continue;
+      allMatches.push({ home, away });
+      teamCount[home]++;
+      teamCount[away]++;
+    }
+    if (teams.every(t => teamCount[t] >= matchesPerTeam)) break;
+    cycle++;
+    if (cycle > 20) break; // safety
+  }
+  return allMatches;
+}
+
+function splitIntoGroups(teams, numGroups) {
+  const groups = Array.from({length: numGroups}, (_, i) => ({ name: String.fromCharCode(65+i), teams: [] }));
+  // Serpentine seeding
+  let dir = 1, g = 0;
+  for (const t of teams) {
+    groups[g].teams.push(t);
+    g += dir;
+    if (g >= numGroups) { g = numGroups - 1; dir = -1; }
+    if (g < 0) { g = 0; dir = 1; }
+  }
+  return groups;
+}
+
+// ============================================================
+// GENERATE TOURNAMENT
+// ============================================================
+async function generateTournament() {
+  const { format, rankedTeams, matchesPerTeam, groupCount, knockoutAdvance } = wizardState;
+  const btn = event.target;
+  btn.textContent = 'Generating...'; btn.disabled = true;
+
+  const batch = db.batch();
+  const cfgRef = db.collection('tournament').doc('config');
+
+  const config = { format, teams: rankedTeams, matchesPerTeam, groupCount, knockoutAdvance, status: 'active', createdAt: firebase.firestore.FieldValue.serverTimestamp() };
+
+  // Generate matches
+  const matches = [];
+  let mwMap = {}; // matchweek counter
+
+  if (format === 'knockout') {
+    const bracket = generateBracket(rankedTeams);
+    bracket.rounds[0].forEach((m, i) => {
+      if (m.home === null || m.away === null) {
+        // Auto-advance non-null team (bye match)
+        matches.push({ stageType: 'knockout', round: 0, matchInRound: i, homeTeam: m.home || m.away, awayTeam: null, isBye: true, homeScore: 0, awayScore: 0, status: 'ft', date: '', time: '', goals: [], videoUrl: '' });
+      } else {
+        matches.push({ stageType: 'knockout', round: 0, matchInRound: i, homeTeam: m.home, awayTeam: m.away, isBye: false, homeScore: 0, awayScore: 0, status: 'not_started', date: '', time: '', goals: [], videoUrl: '' });
+      }
+    });
+    // Future rounds as TBD
+    for (let r = 1; r < bracket.rounds.length; r++) {
+      bracket.rounds[r].forEach((m, i) => {
+        matches.push({ stageType: 'knockout', round: r, matchInRound: i, homeTeam: null, awayTeam: null, isBye: false, tbd: true, homeScore: 0, awayScore: 0, status: 'not_started', date: '', time: '', goals: [], videoUrl: '' });
+      });
+    }
+    config.bracketSize = bracket.bracketSize;
+    config.totalRounds = bracket.rounds.length;
+  }
+
+  if (format === 'league') {
+    const leagueMatches = generateRoundRobin(rankedTeams, matchesPerTeam);
+    leagueMatches.forEach((m, i) => {
+      matches.push({ stageType: 'league', matchweek: Math.floor(i / Math.floor(rankedTeams.length/2)) + 1, homeTeam: m.home, awayTeam: m.away, homeScore: 0, awayScore: 0, status: 'not_started', date: '', time: '', goals: [], videoUrl: '' });
+    });
+  }
+
+  if (format === 'league_knockout') {
+    const leagueMatches = generateRoundRobin(rankedTeams, matchesPerTeam);
+    leagueMatches.forEach((m, i) => {
+      matches.push({ stageType: 'league', matchweek: Math.floor(i / Math.floor(rankedTeams.length/2)) + 1, homeTeam: m.home, awayTeam: m.away, homeScore: 0, awayScore: 0, status: 'not_started', date: '', time: '', goals: [], videoUrl: '' });
+    });
+    // Knockout TBD
+    const bracket = generateBracket(Array(rankedTeams.length).fill(null));
+    for (let r = 0; r < bracket.rounds.length; r++) {
+      bracket.rounds[r].forEach((m, i) => {
+        matches.push({ stageType: 'knockout', round: r, matchInRound: i, homeTeam: null, awayTeam: null, tbd: true, homeScore: 0, awayScore: 0, status: 'not_started', date: '', time: '', goals: [], videoUrl: '' });
+      });
+    }
+    config.bracketSize = bracket.bracketSize;
+    config.totalRounds = bracket.rounds.length;
+  }
+
+  if (format === 'group' || format === 'group_knockout') {
+    const groups = splitIntoGroups(rankedTeams, groupCount);
+    config.groups = groups.map(g => ({ name: g.name, teams: g.teams }));
+    groups.forEach(group => {
+      const gMatches = generateRoundRobin(group.teams, matchesPerTeam);
+      gMatches.forEach((m, i) => {
+        matches.push({ stageType: `group_${group.name}`, group: group.name, matchweek: Math.floor(i / Math.floor(group.teams.length/2)) + 1, homeTeam: m.home, awayTeam: m.away, homeScore: 0, awayScore: 0, status: 'not_started', date: '', time: '', goals: [], videoUrl: '' });
+      });
+    });
+    if (format === 'group_knockout') {
+      const numAdvancing = groups.length * knockoutAdvance;
+      const bracket = generateBracket(Array(numAdvancing).fill(null));
+      for (let r = 0; r < bracket.rounds.length; r++) {
+        bracket.rounds[r].forEach((m, i) => {
+          matches.push({ stageType: 'knockout', round: r, matchInRound: i, homeTeam: null, awayTeam: null, tbd: true, homeScore: 0, awayScore: 0, status: 'not_started', date: '', time: '', goals: [], videoUrl: '' });
+        });
+      }
+      config.bracketSize = bracket.bracketSize;
+      config.totalRounds = bracket.rounds.length;
+    }
+  }
+
+  // Save to Firestore
+  batch.set(cfgRef, config);
+  // Delete existing matches
+  const existingMatches = await db.collection('matches').get();
+  existingMatches.docs.forEach(d => batch.delete(d.ref));
+  matches.forEach((m, i) => {
+    const ref = db.collection('matches').doc(`match_${String(i).padStart(4,'0')}`);
+    batch.set(ref, { ...m, order: i });
+  });
+
+  await batch.commit();
+  const freshDoc = await db.collection('tournament').doc('config').get();
+  document.getElementById('setup-wizard').classList.add('hidden');
+  showDashboard(freshDoc.data());
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+let tournamentConfig = null;
+let allMatches = [];
+let activeTab = '';
+
+async function showDashboard(cfg) {
+  tournamentConfig = cfg;
+  document.getElementById('setup-wizard').classList.add('hidden');
+  document.getElementById('dashboard').classList.remove('hidden');
+  document.getElementById('dash-title').textContent = 'TOURNAMENT DASHBOARD';
+  const fmt = FORMATS.find(f => f.id === cfg.format);
+  document.getElementById('dash-format-label').textContent = `Format: ${fmt?.name || cfg.format} • ${cfg.teams?.length || 0} teams`;
+  await loadAllMatches();
+  renderDashTabs();
+  renderDashStats();
+}
+
+async function loadAllMatches() {
+  const snap = await db.collection('matches').orderBy('order').get();
+  allMatches = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+function renderDashStats() {
+  const total = allMatches.filter(m => !m.tbd && !m.isBye).length;
+  const played = allMatches.filter(m => m.status === 'ft').length;
+  const live = allMatches.filter(m => m.status === 'live').length;
+  const goals = allMatches.reduce((sum, m) => sum + (m.goals?.length || 0), 0);
+  document.getElementById('dash-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-val">${total}</div><div class="stat-label">Total Matches</div></div>
+    <div class="stat-card"><div class="stat-val">${played}</div><div class="stat-label">Completed</div></div>
+    <div class="stat-card"><div class="stat-val">${total - played}</div><div class="stat-label">Remaining</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--green)">${live}</div><div class="stat-label">Live Now</div></div>
+    <div class="stat-card"><div class="stat-val">${goals}</div><div class="stat-label">Goals Scored</div></div>
+  `;
+}
+
+function renderDashTabs() {
+  const cfg = tournamentConfig;
+  const tabs = [];
+  if (['league','league_knockout'].includes(cfg.format)) tabs.push({ id: 'league', label: '📊 League' });
+  if (['group','group_knockout'].includes(cfg.format)) {
+    (cfg.groups || []).forEach(g => tabs.push({ id: `group_${g.name}`, label: `Group ${g.name}` }));
+  }
+  if (['knockout','group_knockout','league_knockout'].includes(cfg.format)) tabs.push({ id: 'knockout', label: '🏆 Knockout' });
+  tabs.push({ id: 'schedule', label: '📅 All Matches' });
+  tabs.push({ id: 'standings', label: '📈 Standings' });
+  if (!activeTab || !tabs.find(t => t.id === activeTab)) activeTab = tabs[0]?.id;
+  document.getElementById('dash-tabs').innerHTML = tabs.map(t =>
+    `<button class="tab ${activeTab===t.id?'active':''}" onclick="switchTab('${t.id}')">${t.label}</button>`
+  ).join('');
+  renderDashContent();
+}
+
+function switchTab(id) {
+  activeTab = id;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  renderDashContent();
+}
+
+function renderDashContent() {
+  const c = document.getElementById('dash-content');
+  if (activeTab === 'schedule') { c.innerHTML = renderAllMatches(); return; }
+  if (activeTab === 'standings') { c.innerHTML = renderStandingsTab(); return; }
+  if (activeTab === 'knockout') { c.innerHTML = renderKnockoutAdmin(); return; }
+  if (activeTab === 'league') { c.innerHTML = renderMatchSection('league', 'LEAGUE STAGE'); return; }
+  if (activeTab.startsWith('group_')) {
+    const gn = activeTab.replace('group_','');
+    c.innerHTML = renderMatchSection(`group_${gn}`, `GROUP ${gn}`);
+    return;
+  }
+  c.innerHTML = '';
+}
+
+function renderAllMatches() {
+  const grouped = {};
+  allMatches.filter(m => !m.tbd && !m.isBye).forEach(m => {
+    const key = m.stageType;
+    if (!grouped[key]) grouped[key] = [];
+    grouped[key].push(m);
+  });
+  let html = '';
+  for (const [key, matches] of Object.entries(grouped)) {
+    const label = key.startsWith('group_') ? `GROUP ${key.split('_')[1]} MATCHES` :
+                  key === 'league' ? 'LEAGUE MATCHES' :
+                  key === 'knockout' ? 'KNOCKOUT MATCHES' : key.toUpperCase();
+    html += `<div class="match-section"><div class="section-label">${label}</div>`;
+    html += matches.map(m => renderMatchRow(m)).join('');
+    html += '</div>';
+  }
+  return html || '<div style="color:var(--text-muted);padding:24px;">No matches found.</div>';
+}
+
+function renderMatchSection(stageType, title) {
+  const matches = allMatches.filter(m => m.stageType === stageType && !m.tbd && !m.isBye);
+  if (!matches.length) return `<div style="color:var(--text-muted);padding:24px;">No matches in this stage.</div>`;
+  // Group by matchweek
+  const byMW = {};
+  matches.forEach(m => {
+    const mw = m.matchweek || 1;
+    if (!byMW[mw]) byMW[mw] = [];
+    byMW[mw].push(m);
+  });
+  let html = '';
+  for (const [mw, mwMatches] of Object.entries(byMW)) {
+    html += `<div class="section-label">MATCHWEEK ${mw}</div>`;
+    html += mwMatches.map(m => renderMatchRow(m)).join('');
+  }
+  return `<div class="match-section">${html}</div>`;
+}
+
+function renderKnockoutAdmin() {
+  const cfg = tournamentConfig;
+  const rounds = cfg.totalRounds || 0;
+  let html = '';
+  for (let r = 0; r < rounds; r++) {
+    const rMatches = allMatches.filter(m => m.stageType === 'knockout' && m.round === r && !m.isBye);
+    html += `<div class="section-label">${roundName(r, rounds)}</div>`;
+    html += rMatches.map(m => renderMatchRow(m)).join('');
+  }
+  return `<div class="match-section">${html || '<div style="color:var(--text-muted)">No knockout matches yet.</div>'}</div>`;
+}
+
+function renderStandingsTab() {
+  const cfg = tournamentConfig;
+  let html = '';
+  const stageTypes = [];
+  if (['league','league_knockout'].includes(cfg.format)) stageTypes.push({ key: 'league', label: 'LEAGUE TABLE' });
+  if (['group','group_knockout'].includes(cfg.format)) {
+    (cfg.groups || []).forEach(g => stageTypes.push({ key: `group_${g.name}`, label: `GROUP ${g.name}` }));
+  }
+  if (!stageTypes.length) return '<div style="color:var(--text-muted);padding:24px;">Standings not available for knockout-only format.</div>';
+  stageTypes.forEach(({ key, label }) => {
+    const standings = computeStandings(key);
+    html += `<div class="card"><div class="card-title">${label}</div>${renderStandingsTable(standings)}</div>`;
+  });
+  return html;
+}
+
+function computeStandings(stageType) {
+  const matches = allMatches.filter(m => m.stageType === stageType && m.status === 'ft' && !m.tbd && !m.isBye);
+  const teamSet = new Set();
+  allMatches.filter(m => m.stageType === stageType && !m.tbd).forEach(m => {
+    if (m.homeTeam) teamSet.add(m.homeTeam);
+    if (m.awayTeam) teamSet.add(m.awayTeam);
+  });
+  const table = {};
+  teamSet.forEach(t => { table[t] = { mp:0, w:0, d:0, l:0, gf:0, ga:0, pts:0 }; });
+  matches.forEach(m => {
+    const h = m.homeTeam, a = m.awayTeam;
+    if (!h || !a) return;
+    const hs = m.homeScore || 0, as = m.awayScore || 0;
+    table[h].mp++; table[a].mp++;
+    table[h].gf += hs; table[h].ga += as;
+    table[a].gf += as; table[a].ga += hs;
+    if (hs > as) { table[h].w++; table[h].pts+=3; table[a].l++; }
+    else if (hs < as) { table[a].w++; table[a].pts+=3; table[h].l++; }
+    else { table[h].d++; table[h].pts++; table[a].d++; table[a].pts++; }
+  });
+  return Object.entries(table).map(([id, s]) => ({ id, ...s, gd: s.gf - s.ga }))
+    .sort((a,b) => b.pts - a.pts || b.gd - a.gd || b.gf - a.gf);
+}
+
+function renderStandingsTable(standings) {
+  if (!standings.length) return '<div style="color:var(--text-muted)">No results yet.</div>';
+  return `<table class="standings-table"><thead><tr>
+    <th>#</th><th>Team</th><th>MP</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>PTS</th>
+  </tr></thead><tbody>
+  ${standings.map((s, i) => {
+    const t = TEAMS[s.id];
+    return `<tr>
+      <td class="st-pos">${i+1}</td>
+      <td><div class="st-team"><img class="st-logo" src="${t?.logo||''}" alt="">${t?.name||s.id}</div></td>
+      <td>${s.mp}</td><td>${s.w}</td><td>${s.d}</td><td>${s.l}</td>
+      <td>${s.gf}</td><td>${s.ga}</td>
+      <td class="st-gd ${s.gd<0?'neg':''}">${s.gd>0?'+':''}${s.gd}</td>
+      <td class="st-pts">${s.pts}</td>
+    </tr>`;
+  }).join('')}
+  </tbody></table>`;
+}
+
+function renderMatchRow(m) {
+  const ht = m.homeTeam ? TEAMS[m.homeTeam] : null;
+  const at = m.awayTeam ? TEAMS[m.awayTeam] : null;
+  const isLive = m.status === 'live' || m.status === 'ht';
+  const isFT = m.status === 'ft';
+  const hasGoals = m.goals?.length > 0;
+  const hasVideo = !!m.videoUrl;
+  const STATUS_OPTIONS = ['not_started','live','ht','ft','cancelled','delayed'];
+  const STATUS_LABELS = { not_started:'Not Started', live:'LIVE', ht:'Half Time', ft:'Full Time', cancelled:'Cancelled', delayed:'Delayed' };
+  return `
+  <div class="match-row" data-id="${m.id}">
+    <div>
+      <div class="status-badge s-${m.status}">${STATUS_LABELS[m.status]||m.status}</div>
+    </div>
+    <div class="match-teams">
+      <div class="match-team">
+        ${ht ? `<img class="match-logo" src="${ht.logo}" alt=""><span class="match-team-name">${ht.shortName}</span>` : '<span class="match-team-name" style="color:var(--text-muted)">TBD</span>'}
+      </div>
+      <span class="vs-badge">${isLive||isFT ? `${m.homeScore||0}–${m.awayScore||0}` : 'vs'}</span>
+      <div class="match-team">
+        ${at ? `<span class="match-team-name">${at.shortName}</span><img class="match-logo" src="${at.logo}" alt="">` : '<span class="match-team-name" style="color:var(--text-muted)">TBD</span>'}
+      </div>
+    </div>
+    <div class="date-time-group">
+      <input class="dt-input" type="date" value="${m.date||''}" onchange="saveMatchField('${m.id}','date',this.value)" placeholder="Date">
+      <input class="dt-input" type="time" value="${m.time||''}" onchange="saveMatchField('${m.id}','time',this.value)" placeholder="Time">
+    </div>
+    <div>
+      <select class="status-select" onchange="changeStatus('${m.id}',this.value)">
+        ${STATUS_OPTIONS.map(s => `<option value="${s}" ${m.status===s?'selected':''}>${STATUS_LABELS[s]}</option>`).join('')}
+      </select>
+    </div>
+    <div class="score-group" ${!isLive&&!isFT?'style="opacity:.4;pointer-events:none"':''}>
+      <input class="score-in" type="number" min="0" value="${m.homeScore||0}" onchange="saveScore('${m.id}','home',this.value)" ${!ht?'disabled':''}>
+      <span class="score-dash">–</span>
+      <input class="score-in" type="number" min="0" value="${m.awayScore||0}" onchange="saveScore('${m.id}','away',this.value)" ${!at?'disabled':''}>
+    </div>
+    <div class="match-actions">
+      <button class="action-btn ${hasGoals?'has-data':''}" title="Goals & Scorers" onclick="openGoalsModal('${m.id}')">⚽</button>
+      <button class="action-btn ${hasVideo?'has-data':''}" title="Match Video" onclick="openVideoModal('${m.id}')">🎥</button>
+    </div>
+  </div>`;
+}
+
+// ============================================================
+// MATCH FIELD UPDATES
+// ============================================================
+async function saveMatchField(id, field, value) {
+  await db.collection('matches').doc(id).update({ [field]: value });
+  const m = allMatches.find(x => x.id === id);
+  if (m) m[field] = value;
+  showSaved();
+}
+
+async function changeStatus(id, status) {
+  await db.collection('matches').doc(id).update({ status });
+  const m = allMatches.find(x => x.id === id);
+  if (m) m.status = status;
+  renderDashStats();
+  renderDashContent();
+  showSaved();
+  // Check if knockout match finished and advance
+  if (status === 'ft') checkKnockoutAdvance(id);
+}
+
+async function saveScore(id, side, val) {
+  const field = side === 'home' ? 'homeScore' : 'awayScore';
+  const v = parseInt(val) || 0;
+  await db.collection('matches').doc(id).update({ [field]: v });
+  const m = allMatches.find(x => x.id === id);
+  if (m) m[field] = v;
+  renderDashStats();
+  showSaved();
+}
+
+async function checkKnockoutAdvance(matchId) {
+  const m = allMatches.find(x => x.id === matchId);
+  if (!m || m.stageType !== 'knockout' || m.isBye || m.tbd) return;
+  const cfg = tournamentConfig;
+  if (!cfg.totalRounds) return;
+  const hs = m.homeScore || 0, as = m.awayScore || 0;
+  if (hs === as) return; // draw — no advance
+  const winner = hs > as ? m.homeTeam : m.awayTeam;
+  // Find next round match
+  const nextRound = m.round + 1;
+  if (nextRound >= cfg.totalRounds) return;
+  const nextMatchIdx = Math.floor(m.matchInRound / 2);
+  const nextMatch = allMatches.find(x => x.stageType === 'knockout' && x.round === nextRound && x.matchInRound === nextMatchIdx);
+  if (!nextMatch) return;
+  const isHome = m.matchInRound % 2 === 0;
+  const update = isHome ? { homeTeam: winner } : { awayTeam: winner };
+  await db.collection('matches').doc(nextMatch.id).update(update);
+  Object.assign(nextMatch, update);
+  if (nextMatch.homeTeam && nextMatch.awayTeam) {
+    await db.collection('matches').doc(nextMatch.id).update({ tbd: false });
+    nextMatch.tbd = false;
+  }
+  renderDashContent();
+}
+
+// ============================================================
+// GOALS MODAL
+// ============================================================
+let currentGoalMatchId = null;
+let currentGoalTeam = null;
+
+function openGoalsModal(id) {
+  currentGoalMatchId = id;
+  const m = allMatches.find(x => x.id === id);
+  if (!m) return;
+  const ht = TEAMS[m.homeTeam], at = TEAMS[m.awayTeam];
+  document.getElementById('modal-title').textContent = 'GOALS & SCORERS';
+  const goals = m.goals || [];
+  document.getElementById('modal-body').innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;padding:12px 16px;background:var(--dark3);border-radius:12px;">
+      ${ht ? `<img src="${ht.logo}" style="width:36px;height:36px;object-fit:contain"><span style="font-weight:700">${ht.name}</span>` : ''}
+      <span style="color:var(--gold);font-family:'Bebas Neue';font-size:22px;margin:0 8px">${m.homeScore||0} – ${m.awayScore||0}</span>
+      ${at ? `<span style="font-weight:700">${at.name}</span><img src="${at.logo}" style="width:36px;height:36px;object-fit:contain">` : ''}
+    </div>
+    <div class="team-select-btns">
+      ${ht ? `<button class="tsb ${currentGoalTeam===m.homeTeam?'active':''}" onclick="setGoalTeam('${m.homeTeam}')"><img src="${ht.logo}">${ht.shortName}</button>` : ''}
+      ${at ? `<button class="tsb ${currentGoalTeam===m.awayTeam?'active':''}" onclick="setGoalTeam('${m.awayTeam}')"><img src="${at.logo}">${at.shortName}</button>` : ''}
+    </div>
+    <div id="goals-list">
+      ${goals.length ? goals.map((g, i) => renderGoalEntry(g, i)).join('') : '<div style="color:var(--text-muted);font-size:13px;margin-bottom:16px;">No goals recorded yet.</div>'}
+    </div>
+    <button class="btn btn-gold btn-sm" onclick="addGoalEntry()">+ Add Goal</button>
+    <div style="margin-top:20px;display:flex;justify-content:flex-end;">
+      <button class="btn btn-gold" onclick="saveGoals()">💾 Save Goals</button>
+    </div>`;
+  document.getElementById('match-modal').classList.add('open');
+}
+
+function setGoalTeam(teamId) {
+  currentGoalTeam = teamId;
+  const m = allMatches.find(x => x.id === currentGoalMatchId);
+  document.querySelectorAll('.tsb').forEach(b => b.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  // Update next goal entry team dropdown if exists
+}
+
+function renderGoalEntry(g, i) {
+  const m = allMatches.find(x => x.id === currentGoalMatchId);
+  const ht = m?.homeTeam, at = m?.awayTeam;
+  return `<div class="goal-entry" id="goal-${i}">
+    <div class="goal-header">
+      <div class="goal-label">Goal #${i+1}</div>
+      <button class="action-btn" onclick="removeGoal(${i})" title="Remove">🗑️</button>
+    </div>
+    <div class="goal-fields">
+      <input class="goal-input" placeholder="Scorer name" id="g${i}-scorer" value="${g.scorer||''}">
+      <input class="goal-input" placeholder="Assister (optional)" id="g${i}-assister" value="${g.assister||''}">
+      <input class="goal-input" placeholder="Min" id="g${i}-min" value="${g.minute||''}" type="number" min="1" max="120">
+    </div>
+    <select class="goal-input" id="g${i}-team" style="margin-top:8px;">
+      ${ht ? `<option value="${ht}" ${g.teamId===ht?'selected':''}>${TEAMS[ht]?.name||ht}</option>` : ''}
+      ${at ? `<option value="${at}" ${g.teamId===at?'selected':''}>${TEAMS[at]?.name||at}</option>` : ''}
+    </select>
+  </div>`;
+}
+
+let localGoals = [];
+function addGoalEntry() {
+  const m = allMatches.find(x => x.id === currentGoalMatchId);
+  const existing = (m?.goals || []).length;
+  // Add empty goal to form
+  const container = document.getElementById('goals-list');
+  const i = container.querySelectorAll('.goal-entry').length;
+  const div = document.createElement('div');
+  div.innerHTML = renderGoalEntry({ scorer:'', assister:'', minute:'', teamId: m?.homeTeam }, i);
+  container.appendChild(div.firstChild);
+}
+
+function removeGoal(i) {
+  const el = document.getElementById(`goal-${i}`);
+  if (el) el.remove();
+  // Re-number
+  document.querySelectorAll('.goal-entry').forEach((el, idx) => {
+    el.id = `goal-${idx}`;
+    el.querySelector('.goal-label').textContent = `Goal #${idx+1}`;
+    ['scorer','assister','min','team'].forEach(f => {
+      const inp = el.querySelector(`[id$="-${f}"]`);
+      if (inp) inp.id = `g${idx}-${f}`;
+    });
+    const rmBtn = el.querySelector('.action-btn');
+    if (rmBtn) rmBtn.setAttribute('onclick', `removeGoal(${idx})`);
+  });
+}
+
+async function saveGoals() {
+  const entries = document.querySelectorAll('.goal-entry');
+  const goals = [];
+  entries.forEach((el, i) => {
+    const scorer = document.getElementById(`g${i}-scorer`)?.value?.trim();
+    const assister = document.getElementById(`g${i}-assister`)?.value?.trim();
+    const minute = parseInt(document.getElementById(`g${i}-min`)?.value) || null;
+    const teamId = document.getElementById(`g${i}-team`)?.value;
+    if (scorer) goals.push({ scorer, assister: assister||'', minute, teamId });
+  });
+  await db.collection('matches').doc(currentGoalMatchId).update({ goals });
+  const m = allMatches.find(x => x.id === currentGoalMatchId);
+  if (m) m.goals = goals;
+  closeModal();
+  renderDashStats();
+  showSaved();
+}
+
+// ============================================================
+// VIDEO MODAL
+// ============================================================
+function openVideoModal(id) {
+  const m = allMatches.find(x => x.id === id);
+  currentGoalMatchId = id;
+  const ht = TEAMS[m?.homeTeam], at = TEAMS[m?.awayTeam];
+  document.getElementById('modal-title').textContent = 'MATCH VIDEO';
+  document.getElementById('modal-body').innerHTML = `
+    <div style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">Add a YouTube or video URL for this match highlight.</div>
+    <div class="video-section">
+      <label style="display:block;font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Video URL</label>
+      <input class="video-url-input" id="video-url-input" placeholder="https://youtube.com/watch?v=..." value="${m?.videoUrl||''}">
+    </div>
+    <div style="margin-top:20px;display:flex;justify-content:flex-end;">
+      <button class="btn btn-gold" onclick="saveVideo()">💾 Save Video</button>
+    </div>`;
+  document.getElementById('match-modal').classList.add('open');
+}
+
+async function saveVideo() {
+  const url = document.getElementById('video-url-input').value.trim();
+  await db.collection('matches').doc(currentGoalMatchId).update({ videoUrl: url });
+  const m = allMatches.find(x => x.id === currentGoalMatchId);
+  if (m) m.videoUrl = url;
+  closeModal();
+  renderDashContent();
+  showSaved();
+}
+
+function closeModal() { document.getElementById('match-modal').classList.remove('open'); }
+
+// ============================================================
+// RESET
+// ============================================================
+async function confirmReset() {
+  if (!confirm('Are you sure? This will delete ALL tournament data including matches, scores, and standings.')) return;
+  if (!confirm('This action cannot be undone. Confirm again to proceed.')) return;
+  const batch = db.batch();
+  batch.delete(db.collection('tournament').doc('config'));
+  const matchSnap = await db.collection('matches').get();
+  matchSnap.docs.forEach(d => batch.delete(d.ref));
+  await batch.commit();
+  tournamentConfig = null; allMatches = []; activeTab = '';
+  document.getElementById('dashboard').classList.add('hidden');
+  Object.assign(wizardState, { step:1, format:null, selectedTeams:[], rankedTeams:[], matchesPerTeam:1, groupCount:2, knockoutAdvance:2 });
+  showWizard();
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function showSaved() {
+  const el = document.getElementById('save-indicator');
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+document.getElementById('match-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+</script>
+</body>
+</html>

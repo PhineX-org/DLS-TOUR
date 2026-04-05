@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DLS Tournament</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold: #f59e0b;
+  --gold-light: #fcd34d;
+  --dark: #06090f;
+  --dark2: #0c1322;
+  --dark3: #131d30;
+  --dark4: #1b273e;
+  --dark5: #243351;
+  --text: #e2e8f0;
+  --text-muted: #64748b;
+  --red: #ef4444;
+  --green: #22c55e;
+  --radius: 14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--dark);color:var(--text);font-family:'Outfit',sans-serif;min-height:100vh;overflow-x:hidden;}
+.bg-stadium{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 0%,#1a3a6622 0%,transparent 60%),radial-gradient(ellipse at 20% 80%,#f59e0b0a 0%,transparent 50%);pointer-events:none;z-index:0;}
+
+/* HEADER */
+header{background:linear-gradient(180deg,#0c1322 0%,#06090f 100%);border-bottom:1px solid var(--dark5);position:sticky;top:0;z-index:50;}
+.header-inner{max-width:1200px;margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;}
+.site-logo{display:flex;align-items:center;gap:12px;}
+.site-logo-icon{font-size:28px;}
+.site-logo-text{font-family:'Bebas Neue';font-size:20px;color:var(--gold);letter-spacing:3px;line-height:1;}
+.site-logo-sub{font-size:10px;color:var(--text-muted);letter-spacing:2px;}
+.live-pill{background:linear-gradient(135deg,#14532d,#166534);border:1px solid var(--green);color:#4ade80;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:1px;animation:blink 1.5s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.5}}
+
+/* NAV TABS */
+.nav-tabs{background:var(--dark2);border-bottom:1px solid var(--dark4);}
+.nav-tabs-inner{max-width:1200px;margin:0 auto;padding:0 16px;display:flex;gap:0;overflow-x:auto;}
+.nav-tabs-inner::-webkit-scrollbar{height:3px;}
+.nav-tabs-inner::-webkit-scrollbar-thumb{background:var(--gold);border-radius:2px;}
+.nav-tab{padding:14px 20px;font-size:13px;font-weight:600;color:var(--text-muted);cursor:pointer;border:none;background:transparent;border-bottom:2px solid transparent;font-family:'Outfit';white-space:nowrap;transition:all .2s;}
+.nav-tab:hover{color:var(--text);}
+.nav-tab.active{color:var(--gold);border-bottom-color:var(--gold);}
+
+/* MAIN */
+main{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:32px 24px;}
+@media(max-width:600px){main{padding:16px;}}
+
+/* HERO BANNER (shown when no tournament) */
+.hero{text-align:center;padding:80px 24px;}
+.hero-title{font-family:'Bebas Neue';font-size:72px;color:var(--gold);letter-spacing:8px;line-height:1;margin-bottom:16px;}
+.hero-sub{font-size:16px;color:var(--text-muted);max-width:400px;margin:0 auto;}
+
+/* STANDINGS */
+.page-section{margin-bottom:36px;}
+.section-title{font-family:'Bebas Neue';font-size:28px;letter-spacing:3px;color:var(--gold);margin-bottom:16px;display:flex;align-items:center;gap:10px;}
+.section-title::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--dark5),transparent);}
+
+.standings-card{background:var(--dark2);border:1px solid var(--dark4);border-radius:var(--radius);overflow:hidden;}
+.standings-table{width:100%;border-collapse:collapse;}
+.standings-table thead{background:var(--dark3);}
+.standings-table th{padding:10px 14px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-muted);}
+.standings-table td{padding:12px 14px;border-bottom:1px solid var(--dark3);font-size:13px;vertical-align:middle;}
+.standings-table tbody tr:last-child td{border-bottom:none;}
+.standings-table tbody tr:hover td{background:var(--dark3);}
+.pos-num{font-family:'Bebas Neue';font-size:18px;color:var(--text-muted);width:28px;}
+.pos-num.top1{color:var(--gold);}
+.pos-num.top2{color:#94a3b8;}
+.pos-num.top3{color:#cd7c2f;}
+.team-cell{display:flex;align-items:center;gap:10px;}
+.team-cell img{width:28px;height:28px;object-fit:contain;}
+.team-cell-name{font-weight:700;font-size:14px;}
+.pts-cell{font-family:'Bebas Neue';font-size:22px;color:var(--gold);}
+.gd-cell{font-weight:700;}
+.gd-pos{color:var(--green);}
+.gd-neg{color:var(--red);}
+.form-pills{display:flex;gap:3px;}
+.form-pill{width:18px;height:18px;border-radius:4px;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+.form-w{background:#14532d;color:#4ade80;}
+.form-d{background:#1c1917;color:#a8a29e;}
+.form-l{background:#450a0a;color:#f87171;}
+
+/* MATCH CARDS */
+.matches-grid{display:flex;flex-direction:column;gap:10px;}
+.match-card{background:var(--dark2);border:1px solid var(--dark4);border-radius:var(--radius);padding:16px 20px;cursor:pointer;transition:all .25s;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;position:relative;overflow:hidden;}
+.match-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent 70%,#f59e0b08);pointer-events:none;}
+.match-card:hover{border-color:var(--dark5);transform:translateY(-1px);box-shadow:0 8px 30px rgba(0,0,0,.4);}
+.match-card.live-match{border-color:#22c55e44;background:linear-gradient(135deg,var(--dark2),#0a2010);}
+.match-card.ft-match{border-color:var(--dark5);}
+.team-side{display:flex;align-items:center;gap:12px;}
+.team-side.away{flex-direction:row-reverse;}
+.team-logo-md{width:48px;height:48px;object-fit:contain;}
+.team-name-md{font-weight:800;font-size:15px;line-height:1.2;}
+.match-center{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.match-score{font-family:'Bebas Neue';font-size:36px;color:var(--text);letter-spacing:4px;line-height:1;}
+.match-score.live{color:var(--green);}
+.match-vs{font-size:11px;color:var(--text-muted);font-weight:600;letter-spacing:2px;}
+.match-status-badge{padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+.msb-not_started{background:var(--dark3);color:var(--text-muted);}
+.msb-live{background:#14532d;color:#4ade80;animation:blink 1.5s infinite;}
+.msb-ht{background:#1c1917;color:#a8a29e;}
+.msb-ft{background:#1e1b4b;color:#818cf8;}
+.msb-cancelled{background:#450a0a;color:#f87171;}
+.msb-delayed{background:#431407;color:#fb923c;}
+.match-meta{font-size:11px;color:var(--text-muted);text-align:center;}
+
+/* KNOCKOUT BRACKET */
+.bracket-container{overflow-x:auto;padding-bottom:16px;}
+.bracket-wrapper{display:flex;gap:24px;align-items:flex-start;min-width:max-content;padding:8px;}
+.bracket-col{display:flex;flex-direction:column;gap:8px;min-width:220px;}
+.bracket-col-title{font-family:'Bebas Neue';font-size:14px;letter-spacing:2px;color:var(--gold);margin-bottom:12px;text-align:center;padding:6px 0;border-bottom:1px solid var(--dark5);}
+.bracket-match{background:var(--dark2);border:1px solid var(--dark4);border-radius:10px;overflow:hidden;cursor:pointer;transition:all .2s;margin-bottom:8px;}
+.bracket-match:hover{border-color:var(--dark5);box-shadow:0 4px 20px rgba(0,0,0,.4);}
+.bracket-match.live{border-color:#22c55e44;}
+.bracket-team{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--dark3);}
+.bracket-team:last-child{border-bottom:none;}
+.bracket-team.winner{background:linear-gradient(90deg,#1f2a0a,transparent);}
+.bracket-team-logo{width:24px;height:24px;object-fit:contain;}
+.bracket-team-name{flex:1;font-size:12px;font-weight:700;}
+.bracket-team-score{font-family:'Bebas Neue';font-size:18px;color:var(--gold);}
+.bracket-team.tbd .bracket-team-name{color:var(--text-muted);font-style:italic;}
+.bracket-connector{display:flex;align-items:center;justify-content:center;color:var(--dark5);font-size:20px;padding:8px 0;}
+
+/* MATCH DETAIL MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(4,8,18,.9);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;z-index:100;opacity:0;pointer-events:none;transition:opacity .3s;padding:16px;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.match-modal{background:var(--dark2);border:1px solid var(--dark4);border-radius:24px;width:100%;max-width:620px;max-height:90vh;overflow-y:auto;}
+.modal-hero{background:linear-gradient(135deg,var(--dark3),var(--dark4));padding:32px 24px;text-align:center;position:relative;}
+.modal-close-btn{position:absolute;top:16px;right:16px;background:var(--dark4);border:none;color:var(--text-muted);width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:18px;transition:all .2s;display:flex;align-items:center;justify-content:center;}
+.modal-close-btn:hover{background:var(--red);color:white;}
+.modal-teams{display:flex;align-items:center;justify-content:center;gap:24px;margin-bottom:16px;}
+.modal-team{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:100px;}
+.modal-team-logo{width:72px;height:72px;object-fit:contain;}
+.modal-team-name{font-weight:800;font-size:14px;text-align:center;}
+.modal-score{font-family:'Bebas Neue';font-size:64px;color:var(--gold);letter-spacing:8px;line-height:1;}
+.modal-score.live{color:var(--green);}
+.modal-status{margin-top:8px;}
+.modal-datetime{font-size:12px;color:var(--text-muted);margin-top:6px;}
+.modal-body{padding:24px;}
+.modal-section{margin-bottom:24px;}
+.modal-section-title{font-family:'Bebas Neue';font-size:16px;letter-spacing:2px;color:var(--text-muted);margin-bottom:12px;}
+.goal-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--dark3);}
+.goal-item:last-child{border-bottom:none;}
+.goal-ball{font-size:18px;}
+.goal-info{flex:1;}
+.goal-scorer-name{font-weight:700;font-size:14px;}
+.goal-assister{font-size:12px;color:var(--text-muted);margin-top:2px;}
+.goal-minute{font-family:'Bebas Neue';font-size:18px;color:var(--gold);}
+.goal-team-logo{width:20px;height:20px;object-fit:contain;}
+.no-events{font-size:13px;color:var(--text-muted);padding:12px 0;}
+.video-embed{width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--dark3);margin-top:8px;}
+.video-embed iframe{width:100%;height:100%;border:none;}
+.video-link{display:inline-flex;align-items:center;gap:8px;color:var(--gold);font-size:14px;font-weight:600;text-decoration:none;padding:10px 16px;background:var(--dark3);border-radius:10px;border:1px solid var(--dark5);transition:all .2s;}
+.video-link:hover{background:var(--dark4);border-color:var(--gold);}
+
+/* LOADING */
+.loading{display:flex;align-items:center;justify-content:center;padding:80px 24px;gap:12px;color:var(--text-muted);}
+.spinner{width:24px;height:24px;border:2px solid var(--dark5);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* GROUP TABS */
+.group-tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
+.group-tab{padding:6px 14px;border-radius:20px;border:1px solid var(--dark5);background:var(--dark3);color:var(--text-muted);font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;}
+.group-tab.active{background:var(--gold);color:#000;border-color:var(--gold);}
+.group-tab:hover:not(.active){border-color:var(--dark4);color:var(--text);}
+
+.matchweek-filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
+.mw-chip{padding:4px 12px;border-radius:20px;border:1px solid var(--dark5);background:var(--dark3);color:var(--text-muted);font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;}
+.mw-chip.active{background:var(--gold);color:#000;border-color:var(--gold);}
+.mw-chip:hover:not(.active){border-color:var(--dark4);}
+
+.empty-state{text-align:center;padding:60px 24px;}
+.empty-icon{font-size:48px;margin-bottom:16px;}
+.empty-title{font-family:'Bebas Neue';font-size:28px;color:var(--text-muted);letter-spacing:3px;margin-bottom:8px;}
+.empty-sub{font-size:14px;color:var(--text-muted);}
+
+/* RESPONSIVE */
+@media(max-width:600px){
+  .match-card{grid-template-columns:1fr;gap:8px;}
+  .team-side.away{flex-direction:row;}
+  .match-center{flex-direction:row;justify-content:center;}
+  .bracket-wrapper{gap:12px;}
+  .bracket-col{min-width:160px;}
+}
+</style>
+</head>
+<body>
+<div class="bg-stadium"></div>
+
+<header>
+  <div class="header-inner">
+    <div class="site-logo">
+      <span class="site-logo-icon">⚽</span>
+      <div>
+        <div class="site-logo-text">DLS TOURNAMENT</div>
+        <div class="site-logo-sub">DREAM LEAGUE SOCCER</div>
+      </div>
+    </div>
+    <div id="live-badge" style="display:none;" class="live-pill">● LIVE</div>
+  </div>
+</header>
+
+<div class="nav-tabs">
+  <div class="nav-tabs-inner" id="nav-tabs-inner"></div>
+</div>
+
+<main id="main-content">
+  <div class="loading"><div class="spinner"></div> Loading tournament...</div>
+</main>
+
+<!-- MATCH DETAIL MODAL -->
+<div class="modal-overlay" id="match-modal">
+  <div class="match-modal" id="match-modal-inner">
+    <div id="modal-content"></div>
+  </div>
+</div>
+
+<script src="teams.js"></script>
+<script src="firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+let tournamentConfig = null;
+let allMatches = [];
+let activeTab = '';
+let activeGroup = '';
+let activeMW = 'all';
+
+// ============================================================
+// INIT
+// ============================================================
+async function init() {
+  try {
+    const doc = await db.collection('tournament').doc('config').get();
+    if (!doc.exists) {
+      document.getElementById('main-content').innerHTML = `
+        <div class="hero">
+          <div class="hero-title">DLS TOURNAMENT</div>
+          <div class="hero-sub">No tournament has been created yet. Ask the admin to set one up!</div>
+        </div>`;
+      return;
+    }
+    tournamentConfig = doc.data();
+    const snap = await db.collection('matches').orderBy('order').get();
+    allMatches = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    checkLiveMatches();
+    buildTabs();
+    // Real-time updates
+    db.collection('matches').onSnapshot(snap => {
+      allMatches = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => a.order - b.order);
+      checkLiveMatches();
+      renderActiveTab();
+    });
+  } catch(e) {
+    document.getElementById('main-content').innerHTML = `<div class="loading" style="color:var(--red)">Firebase error: ${e.message}</div>`;
+  }
+}
+
+function checkLiveMatches() {
+  const hasLive = allMatches.some(m => m.status === 'live');
+  document.getElementById('live-badge').style.display = hasLive ? 'flex' : 'none';
+}
+
+// ============================================================
+// TABS
+// ============================================================
+function buildTabs() {
+  const cfg = tournamentConfig;
+  const tabs = [];
+  tabs.push({ id: 'overview', label: '🏠 Overview' });
+  if (['league','league_knockout'].includes(cfg.format)) tabs.push({ id: 'league', label: '📊 League' });
+  if (['group','group_knockout'].includes(cfg.format)) tabs.push({ id: 'groups', label: '🔵 Groups' });
+  if (['knockout','group_knockout','league_knockout'].includes(cfg.format)) tabs.push({ id: 'bracket', label: '🏆 Bracket' });
+  tabs.push({ id: 'schedule', label: '📅 Schedule' });
+  if (!activeTab) activeTab = tabs[0].id;
+  const nav = document.getElementById('nav-tabs-inner');
+  nav.innerHTML = tabs.map(t =>
+    `<button class="nav-tab ${activeTab===t.id?'active':''}" onclick="switchTab('${t.id}',this)">${t.label}</button>`
+  ).join('');
+  renderActiveTab();
+}
+
+function switchTab(id, el) {
+  activeTab = id;
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  if (el) el.classList.add('active');
+  renderActiveTab();
+}
+
+function renderActiveTab() {
+  const c = document.getElementById('main-content');
+  switch(activeTab) {
+    case 'overview': c.innerHTML = renderOverview(); break;
+    case 'league': c.innerHTML = renderLeagueTab(); break;
+    case 'groups': c.innerHTML = renderGroupsTab(); break;
+    case 'bracket': c.innerHTML = renderBracketTab(); break;
+    case 'schedule': c.innerHTML = renderScheduleTab(); break;
+    default: c.innerHTML = '';
+  }
+}
+
+// ============================================================
+// OVERVIEW
+// ============================================================
+function renderOverview() {
+  const total = allMatches.filter(m => !m.tbd && !m.isBye).length;
+  const played = allMatches.filter(m => m.status === 'ft').length;
+  const live = allMatches.filter(m => m.status === 'live').length;
+  const goals = allMatches.reduce((sum,m) => sum + (m.goals?.length||0), 0);
+  const cfg = tournamentConfig;
+  const fmt = cfg.format.replace(/_/g,' ').replace(/\b\w/g, l => l.toUpperCase());
+
+  const recentMatches = allMatches.filter(m => m.status === 'ft' && !m.tbd && !m.isBye).slice(-4).reverse();
+  const liveMatches = allMatches.filter(m => m.status === 'live' && !m.tbd);
+  const upcoming = allMatches.filter(m => ['not_started','delayed'].includes(m.status) && !m.tbd && !m.isBye && m.homeTeam && m.awayTeam).slice(0, 4);
+
+  let html = `
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:32px;">
+    ${statsCard('Matches','🏟️',total)}
+    ${statsCard('Played','✅',played)}
+    ${statsCard('Live Now','🔴',live,'var(--green)')}
+    ${statsCard('Goals','⚽',goals,'var(--gold)')}
+  </div>`;
+
+  if (liveMatches.length) {
+    html += `<div class="page-section"><div class="section-title">🔴 LIVE NOW</div><div class="matches-grid">${liveMatches.map(m => renderMatchCard(m)).join('')}</div></div>`;
+  }
+  if (upcoming.length) {
+    html += `<div class="page-section"><div class="section-title">⏳ UPCOMING</div><div class="matches-grid">${upcoming.map(m => renderMatchCard(m)).join('')}</div></div>`;
+  }
+  if (recentMatches.length) {
+    html += `<div class="page-section"><div class="section-title">📋 RECENT RESULTS</div><div class="matches-grid">${recentMatches.map(m => renderMatchCard(m)).join('')}</div></div>`;
+  }
+
+  // Teams section
+  html += `<div class="page-section"><div class="section-title">👥 TEAMS</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;">
+    ${(cfg.teams||[]).map(tid => {
+      const t = TEAMS[tid];
+      if (!t) return '';
+      const stats = getTeamStats(tid);
+      return `<div style="background:var(--dark2);border:1px solid var(--dark4);border-radius:var(--radius);padding:16px;text-align:center;">
+        <img src="${t.logo}" style="width:56px;height:56px;object-fit:contain;margin-bottom:8px;">
+        <div style="font-weight:800;font-size:13px;margin-bottom:6px;">${t.name}</div>
+        <div style="font-size:11px;color:var(--text-muted);">${stats.mp}MP · ${stats.pts}PTS</div>
+      </div>`;
+    }).join('')}
+  </div></div>`;
+
+  return html;
+}
+
+function statsCard(label, icon, val, color='var(--text)') {
+  return `<div style="background:var(--dark2);border:1px solid var(--dark4);border-radius:var(--radius);padding:16px;text-align:center;">
+    <div style="font-size:24px;margin-bottom:4px;">${icon}</div>
+    <div style="font-family:'Bebas Neue';font-size:32px;color:${color};line-height:1;">${val}</div>
+    <div style="font-size:11px;color:var(--text-muted);margin-top:4px;font-weight:600;text-transform:uppercase;letter-spacing:1px;">${label}</div>
+  </div>`;
+}
+
+function getTeamStats(teamId) {
+  const played = allMatches.filter(m => m.status === 'ft' && !m.tbd && (m.homeTeam === teamId || m.awayTeam === teamId));
+  let pts = 0;
+  played.forEach(m => {
+    const hs = m.homeScore||0, as = m.awayScore||0;
+    const isHome = m.homeTeam === teamId;
+    if (hs > as && isHome) pts += 3;
+    else if (as > hs && !isHome) pts += 3;
+    else if (hs === as) pts += 1;
+  });
+  return { mp: played.length, pts };
+}
+
+// ============================================================
+// LEAGUE TAB
+// ============================================================
+function renderLeagueTab() {
+  const standings = computeStandings('league');
+  const matches = allMatches.filter(m => m.stageType === 'league' && !m.tbd);
+  const byMW = groupByMatchweek(matches);
+  const mws = Object.keys(byMW).sort((a,b) => +a-+b);
+  return `
+  <div class="page-section">
+    <div class="section-title">📊 LEAGUE TABLE</div>
+    <div class="standings-card">${renderStandingsTable(standings)}</div>
+  </div>
+  <div class="page-section">
+    <div class="section-title">📅 FIXTURES</div>
+    <div class="matchweek-filter">
+      <div class="mw-chip ${activeMW==='all'?'active':''}" onclick="filterMW('all')">All</div>
+      ${mws.map(mw => `<div class="mw-chip ${activeMW===mw?'active':''}" onclick="filterMW('${mw}')">MW ${mw}</div>`).join('')}
+    </div>
+    <div class="matches-grid">
+      ${matches.filter(m => activeMW==='all'||String(m.matchweek)===activeMW).map(m => renderMatchCard(m)).join('')}
+    </div>
+  </div>`;
+}
+
+function filterMW(mw) {
+  activeMW = mw;
+  renderActiveTab();
+}
+
+// ============================================================
+// GROUPS TAB
+// ============================================================
+function renderGroupsTab() {
+  const cfg = tournamentConfig;
+  const groups = cfg.groups || [];
+  if (!activeGroup && groups.length) activeGroup = groups[0].name;
+  const group = groups.find(g => g.name === activeGroup) || groups[0];
+  if (!group) return '<div class="loading">No groups found.</div>';
+  const stageType = `group_${group.name}`;
+  const standings = computeStandings(stageType);
+  const matches = allMatches.filter(m => m.stageType === stageType && !m.tbd);
+
+  return `
+  <div class="group-tabs">
+    ${groups.map(g => `<div class="group-tab ${activeGroup===g.name?'active':''}" onclick="switchGroup('${g.name}')">Group ${g.name}</div>`).join('')}
+  </div>
+  <div class="page-section">
+    <div class="section-title">📊 GROUP ${group.name} STANDINGS</div>
+    <div class="standings-card">${renderStandingsTable(standings)}</div>
+  </div>
+  <div class="page-section">
+    <div class="section-title">⚽ GROUP ${group.name} MATCHES</div>
+    <div class="matches-grid">${matches.map(m => renderMatchCard(m)).join('')}</div>
+  </div>`;
+}
+
+function switchGroup(name) {
+  activeGroup = name;
+  renderActiveTab();
+}
+
+// ============================================================
+// BRACKET TAB
+// ============================================================
+function renderBracketTab() {
+  const cfg = tournamentConfig;
+  const totalRounds = cfg.totalRounds || 0;
+  const rounds = [];
+  for (let r = 0; r < totalRounds; r++) {
+    const rMatches = allMatches.filter(m => m.stageType === 'knockout' && m.round === r && !m.isBye)
+      .sort((a,b) => a.matchInRound - b.matchInRound);
+    rounds.push(rMatches);
+  }
+
+  const colsHtml = rounds.map((round, ri) => {
+    const title = roundName(ri, totalRounds);
+    const matchesHtml = round.map(m => {
+      const ht = m.homeTeam ? TEAMS[m.homeTeam] : null;
+      const at = m.awayTeam ? TEAMS[m.awayTeam] : null;
+      const isFT = m.status === 'ft';
+      const isLive = m.status === 'live';
+      const hs = m.homeScore || 0, as = m.awayScore || 0;
+      const hwinner = isFT && hs > as, awinner = isFT && as > hs;
+      return `<div class="bracket-match ${isLive?'live':''}" onclick="openMatchModal('${m.id}')">
+        <div class="bracket-team ${hwinner?'winner':''} ${!ht?'tbd':''}">
+          ${ht ? `<img class="bracket-team-logo" src="${ht.logo}" alt="">` : '<span style="width:24px;display:inline-block;"></span>'}
+          <span class="bracket-team-name">${ht ? ht.name : 'TBD'}</span>
+          ${isFT||isLive ? `<span class="bracket-team-score">${hs}</span>` : ''}
+        </div>
+        <div class="bracket-team ${awinner?'winner':''} ${!at?'tbd':''}">
+          ${at ? `<img class="bracket-team-logo" src="${at.logo}" alt="">` : '<span style="width:24px;display:inline-block;"></span>'}
+          <span class="bracket-team-name">${at ? at.name : 'TBD'}</span>
+          ${isFT||isLive ? `<span class="bracket-team-score">${as}</span>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+    return `<div class="bracket-col">
+      <div class="bracket-col-title">${title}</div>
+      ${matchesHtml || '<div style="color:var(--text-muted);font-size:12px;">TBD</div>'}
+    </div>`;
+  }).join('');
+
+  return `<div class="page-section"><div class="section-title">🏆 KNOCKOUT BRACKET</div>
+    <div class="bracket-container"><div class="bracket-wrapper">${colsHtml}</div></div>
+  </div>`;
+}
+
+function roundName(roundIdx, totalRounds) {
+  const remaining = totalRounds - roundIdx;
+  if (remaining === 0) return 'FINAL';
+  if (remaining === 1) return 'SEMI-FINALS';
+  if (remaining === 2) return 'QUARTER-FINALS';
+  if (remaining === 3) return 'ROUND OF 16';
+  return `ROUND ${roundIdx + 1}`;
+}
+
+// ============================================================
+// SCHEDULE TAB
+// ============================================================
+function renderScheduleTab() {
+  const realMatches = allMatches.filter(m => !m.tbd && !m.isBye && m.homeTeam && m.awayTeam);
+  const grouped = { live: [], today: [], upcoming: [], completed: [] };
+  realMatches.forEach(m => {
+    if (m.status === 'live' || m.status === 'ht') grouped.live.push(m);
+    else if (m.status === 'ft') grouped.completed.push(m);
+    else grouped.upcoming.push(m);
+  });
+  let html = '';
+  if (grouped.live.length) html += `<div class="page-section"><div class="section-title">🔴 LIVE</div><div class="matches-grid">${grouped.live.map(m=>renderMatchCard(m)).join('')}</div></div>`;
+  if (grouped.upcoming.length) html += `<div class="page-section"><div class="section-title">⏳ UPCOMING</div><div class="matches-grid">${grouped.upcoming.map(m=>renderMatchCard(m)).join('')}</div></div>`;
+  if (grouped.completed.length) html += `<div class="page-section"><div class="section-title">✅ COMPLETED</div><div class="matches-grid">${grouped.completed.slice().reverse().map(m=>renderMatchCard(m)).join('')}</div></div>`;
+  return html || '<div class="empty-state"><div class="empty-icon">📅</div><div class="empty-title">NO MATCHES YET</div><div class="empty-sub">Matches will appear here once the admin schedules them.</div></div>';
+}
+
+// ============================================================
+// MATCH CARD
+// ============================================================
+function renderMatchCard(m) {
+  const ht = TEAMS[m.homeTeam], at = TEAMS[m.awayTeam];
+  if (!ht || !at) return '';
+  const isFT = m.status === 'ft', isLive = m.status === 'live' || m.status === 'ht';
+  const hs = m.homeScore||0, as = m.awayScore||0;
+  const showScore = isFT || isLive;
+  const STAGE_LABELS = {league:'LEAGUE',knockout:'KNOCKOUT'};
+  const stageLabel = m.stageType?.startsWith('group_') ? `GROUP ${m.stageType.split('_')[1]}` : (STAGE_LABELS[m.stageType]||m.stageType||'');
+  const STATUS_LABELS = {not_started:'Upcoming',live:'LIVE',ht:'HT',ft:'FT',cancelled:'Cancelled',delayed:'Delayed'};
+  return `<div class="match-card ${isLive?'live-match':''} ${isFT?'ft-match':''}" onclick="openMatchModal('${m.id}')">
+    <div class="team-side">
+      <img class="team-logo-md" src="${ht.logo}" alt="${ht.name}">
+      <div class="team-name-md">${ht.name}</div>
+    </div>
+    <div class="match-center">
+      <div class="match-score ${isLive?'live':''}">${showScore ? `${hs} – ${as}` : 'vs'}</div>
+      <div class="match-status-badge msb-${m.status}">${STATUS_LABELS[m.status]||m.status}</div>
+      <div class="match-meta">${m.date||''} ${m.time ? '· '+m.time : ''}</div>
+      ${stageLabel ? `<div class="match-meta">${stageLabel}</div>` : ''}
+    </div>
+    <div class="team-side away">
+      <img class="team-logo-md" src="${at.logo}" alt="${at.name}">
+      <div class="team-name-md" style="text-align:right;">${at.name}</div>
+    </div>
+  </div>`;
+}
+
+// ============================================================
+// MATCH DETAIL MODAL
+// ============================================================
+function openMatchModal(id) {
+  const m = allMatches.find(x => x.id === id);
+  if (!m) return;
+  const ht = TEAMS[m.homeTeam], at = TEAMS[m.awayTeam];
+  const isFT = m.status === 'ft', isLive = m.status === 'live' || m.status === 'ht';
+  const showScore = isFT || isLive;
+  const hs = m.homeScore||0, as = m.awayScore||0;
+  const STATUS_LABELS = {not_started:'Not Started',live:'● LIVE',ht:'Half Time',ft:'Full Time',cancelled:'Cancelled',delayed:'Delayed'};
+  const homeGoals = (m.goals||[]).filter(g => g.teamId === m.homeTeam);
+  const awayGoals = (m.goals||[]).filter(g => g.teamId === m.awayTeam);
+  const allGoals = (m.goals||[]).sort((a,b) => (a.minute||0)-(b.minute||0));
+
+  const ytId = m.videoUrl ? extractYoutubeId(m.videoUrl) : null;
+
+  document.getElementById('modal-content').innerHTML = `
+  <div class="modal-hero">
+    <button class="modal-close-btn" onclick="closeMatchModal()">✕</button>
+    <div class="modal-teams">
+      <div class="modal-team">
+        <img class="modal-team-logo" src="${ht?.logo||''}" alt="">
+        <div class="modal-team-name">${ht?.name||'TBD'}</div>
+      </div>
+      <div>
+        <div class="modal-score ${isLive?'live':''}">${showScore ? `${hs} – ${as}` : '–'}</div>
+        <div class="modal-status"><span class="match-status-badge msb-${m.status}">${STATUS_LABELS[m.status]||m.status}</span></div>
+        ${m.date||m.time ? `<div class="modal-datetime">📅 ${m.date||''} ${m.time?'⏰ '+m.time:''}</div>` : ''}
+      </div>
+      <div class="modal-team">
+        <img class="modal-team-logo" src="${at?.logo||''}" alt="">
+        <div class="modal-team-name">${at?.name||'TBD'}</div>
+      </div>
+    </div>
+    ${showScore ? `
+    <div style="display:flex;justify-content:center;gap:40px;margin-top:12px;">
+      <div style="text-align:center;">
+        ${homeGoals.map(g => `<div style="font-size:12px;color:var(--text-muted);">⚽ ${g.scorer||''} ${g.minute?g.minute+"'":''}${g.assister?' ('+g.assister+')':''}</div>`).join('')}
+      </div>
+      <div style="text-align:center;">
+        ${awayGoals.map(g => `<div style="font-size:12px;color:var(--text-muted);">⚽ ${g.scorer||''} ${g.minute?g.minute+"'":''}${g.assister?' ('+g.assister+')':''}</div>`).join('')}
+      </div>
+    </div>` : ''}
+  </div>
+  <div class="modal-body">
+    <div class="modal-section">
+      <div class="modal-section-title">MATCH EVENTS</div>
+      ${allGoals.length ? allGoals.map(g => {
+        const team = TEAMS[g.teamId];
+        return `<div class="goal-item">
+          <span class="goal-ball">⚽</span>
+          <div class="goal-info">
+            <div class="goal-scorer-name">${g.scorer||'Unknown'}</div>
+            ${g.assister ? `<div class="goal-assister">Assist: ${g.assister}</div>` : ''}
+            ${team ? `<div style="display:flex;align-items:center;gap:4px;margin-top:3px;font-size:11px;color:var(--text-muted);"><img src="${team.logo}" style="width:14px;height:14px;object-fit:contain;">${team.name}</div>` : ''}
+          </div>
+          ${g.minute ? `<span class="goal-minute">${g.minute}'</span>` : ''}
+        </div>`;
+      }).join('') : `<div class="no-events">${showScore ? 'No goals recorded for this match.' : 'Match has not started yet.'}</div>`}
+    </div>
+    ${m.videoUrl ? `
+    <div class="modal-section">
+      <div class="modal-section-title">MATCH HIGHLIGHTS</div>
+      ${ytId ? `<div class="video-embed"><iframe src="https://www.youtube.com/embed/${ytId}" allowfullscreen></iframe></div>` :
+               `<a href="${m.videoUrl}" target="_blank" class="video-link">🎥 Watch Highlights</a>`}
+    </div>` : ''}
+  </div>`;
+  document.getElementById('match-modal').classList.add('open');
+}
+
+function closeMatchModal() { document.getElementById('match-modal').classList.remove('open'); }
+
+function extractYoutubeId(url) {
+  const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|v\/))([a-zA-Z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+
+document.getElementById('match-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeMatchModal();
+});
+
+// ============================================================
+// STANDINGS
+// ============================================================
+function computeStandings(stageType) {
+  const matches = allMatches.filter(m => m.stageType === stageType && m.status === 'ft' && !m.tbd && !m.isBye);
+  const teamSet = new Set();
+  allMatches.filter(m => m.stageType === stageType && !m.tbd).forEach(m => {
+    if (m.homeTeam) teamSet.add(m.homeTeam);
+    if (m.awayTeam) teamSet.add(m.awayTeam);
+  });
+  const table = {};
+  teamSet.forEach(t => { table[t] = { mp:0,w:0,d:0,l:0,gf:0,ga:0,pts:0,form:[] }; });
+  matches.forEach(m => {
+    const h = m.homeTeam, a = m.awayTeam;
+    if (!h || !a) return;
+    const hs = m.homeScore||0, as = m.awayScore||0;
+    table[h].mp++; table[a].mp++;
+    table[h].gf += hs; table[h].ga += as;
+    table[a].gf += as; table[a].ga += hs;
+    if (hs > as) {
+      table[h].w++; table[h].pts+=3; table[a].l++;
+      table[h].form.push('W'); table[a].form.push('L');
+    } else if (hs < as) {
+      table[a].w++; table[a].pts+=3; table[h].l++;
+      table[a].form.push('W'); table[h].form.push('L');
+    } else {
+      table[h].d++; table[h].pts++; table[a].d++; table[a].pts++;
+      table[h].form.push('D'); table[a].form.push('D');
+    }
+  });
+  return Object.entries(table).map(([id, s]) => ({ id, ...s, gd: s.gf - s.ga }))
+    .sort((a,b) => b.pts - a.pts || b.gd - a.gd || b.gf - a.gf);
+}
+
+function renderStandingsTable(standings) {
+  if (!standings.length) return '<div style="color:var(--text-muted);padding:20px;font-size:13px;">No results yet. Check back after matches are played.</div>';
+  return `<table class="standings-table"><thead><tr>
+    <th>#</th><th>Team</th><th>MP</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Form</th><th>PTS</th>
+  </tr></thead><tbody>
+  ${standings.map((s,i) => {
+    const t = TEAMS[s.id];
+    const posCls = i===0?'top1':i===1?'top2':i===2?'top3':'';
+    const form = s.form.slice(-5);
+    return `<tr onclick="highlightTeam('${s.id}')" style="cursor:pointer;">
+      <td class="pos-num ${posCls}">${i+1}</td>
+      <td><div class="team-cell"><img src="${t?.logo||''}" alt="">${t?.name||s.id}</div></td>
+      <td>${s.mp}</td><td>${s.w}</td><td>${s.d}</td><td>${s.l}</td>
+      <td>${s.gf}</td><td>${s.ga}</td>
+      <td class="gd-cell ${s.gd>=0?'gd-pos':'gd-neg'}">${s.gd>0?'+':''}${s.gd}</td>
+      <td><div class="form-pills">${form.map(f=>`<div class="form-pill form-${f.toLowerCase()}">${f}</div>`).join('')}</div></td>
+      <td class="pts-cell">${s.pts}</td>
+    </tr>`;
+  }).join('')}
+  </tbody></table>`;
+}
+
+function groupByMatchweek(matches) {
+  const byMW = {};
+  matches.forEach(m => { const mw = m.matchweek||1; if (!byMW[mw]) byMW[mw] = []; byMW[mw].push(m); });
+  return byMW;
+}
+
+function highlightTeam(id) {
+  // Could show team profile modal - placeholder
+}
+
+init();
+</script>
+</body>
+</html>
