@@ -13,4 +13,4 @@ const firebaseConfig = {
   };
 
 // Admin password
-const ADMIN_PASSWORD = "dls2024admin";
+const ADMIN_PASSWORD = "dls2026admin";
