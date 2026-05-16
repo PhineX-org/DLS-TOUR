@@ -1,8 +1,8 @@
-// =====================================================
-// FIREBASE CONFIGURATION — FILL IN YOUR PROJECT VALUES
-// =====================================================
+// ==========================
+// = FIREBASE CONFIGURATION =
+// ==========================
 
-const firebaseConfig = {
+const FB_CFG = {
   apiKey: "AIzaSyDM3e_u1nZFv3tZc_PFioPr1GYrMKfs7pY",
   authDomain: "dls-tour.firebaseapp.com",
   projectId: "dls-tour",
@@ -11,6 +11,3 @@ const firebaseConfig = {
   appId: "1:627648716601:web:9c6ba12dd7aeb3c4c492e8",
   measurementId: "G-WYMEP7P38Z"
 };
-
-// Admin password
-const ADMIN_PASSWORD = "ADMIN26";

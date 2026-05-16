@@ -139,18 +139,22 @@ nav{background:rgba(20,20,20,0.95);border-bottom:2px solid rgba(255,0,153,0.4);p
 
 /* BRACKET */
 .bwrap{overflow-x:auto;padding-bottom:10px}
-.bracket{display:flex;align-items:stretch;min-width:max-content}
-.b-round{min-width:200px;display:flex;flex-direction:column;border-right:1px solid var(--br)}
+.bracket{display:flex;align-items:stretch;min-width:max-content;gap:0}
+.b-round{min-width:210px;display:flex;flex-direction:column;border-right:1px solid var(--br)}
 .b-round:last-child{border-right:none}
-.b-rnd-hd{font-family:'Bebas Neue',sans-serif;font-size:15px;color:var(--t2);text-align:center;padding:10px;border-bottom:1px solid var(--br);background:var(--s1);letter-spacing:1px}
-.b-slots{display:flex;flex-direction:column;justify-content:space-around;flex:1;padding:10px 6px}
-.b-match{background:var(--s3);border:1px solid var(--br);border-radius:8px;margin:5px 0;cursor:pointer;transition:.2s}
-.b-match:hover{border-color:var(--acc);transform:scale(1.02)}
+.b-rnd-hd{font-family:'Bebas Neue',sans-serif;font-size:14px;color:var(--neon-blue);text-align:center;padding:10px;border-bottom:1px solid var(--br);background:rgba(0,229,255,0.06);letter-spacing:1px;text-shadow:0 0 10px rgba(0,229,255,0.5)}
+.b-slots{display:flex;flex-direction:column;justify-content:space-around;flex:1;padding:8px 6px;gap:4px}
+.b-match-wrap{display:flex;align-items:center;flex:1;min-height:80px}
+.b-match{background:var(--s3);border:1px solid var(--br);border-radius:8px;cursor:pointer;transition:.2s;flex:1;overflow:hidden}
+.b-match:hover{border-color:var(--acc);transform:scale(1.02);box-shadow:0 0 20px rgba(0,255,65,0.3)}
+.b-match.b-done{border-color:rgba(0,255,65,0.4)}
+.b-connector{width:18px;flex-shrink:0;height:2px;background:linear-gradient(90deg,var(--br),transparent)}
 .b-team{display:flex;align-items:center;gap:7px;padding:8px 10px;border-bottom:1px solid var(--br);font-size:12px;font-weight:700}
 .b-team:last-child{border-bottom:none}
 .b-team img{width:22px;height:22px;object-fit:contain}
-.b-sc{margin-left:auto;font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700;color:var(--t2)}
-.b-team.win{background:rgba(0,229,184,.07)}.b-team.win .b-sc{color:var(--acc)}
+.b-sc{margin-left:auto;font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;color:var(--t3)}
+.b-team.win{background:rgba(0,255,65,0.07)}
+.b-team.win .b-sc{color:var(--neon-green);text-shadow:0 0 8px rgba(0,255,65,0.6)}
 .b-team.tbd{color:var(--t3)}
 
 /* DLS CARD */
@@ -372,8 +376,10 @@ const FB_CFG={
   appId: "1:627648716601:web:9c6ba12dd7aeb3c4c492e8",
   measurementId: "G-WYMEP7P38Z"
 };
+firebase.initializeApp(FB_CFG);
 
-const TM={barcelona:{name:'FC Barcelona',short:'BAR'},futurefc:{name:'Future FC',short:'FUT'},liverpool:{name:'Liverpool FC',short:'LIV'},rbleipzig:{name:'RB Leipzig',short:'RBL'},tofifc:{name:'Tofi FC',short:'TOF'},elahly:{name:'El Ahly',short:'AHL'}};
+
+const TM={barcelona:{name:'FC Barcelona',short:'BAR'},futurefc:{name:'Future FC',short:'FUT'},liverpool:{name:'Liverpool FC',short:'LIV'},rbleipzig:{name:'RB Leipzig',short:'RBL'},tofifc:{name:'Tofi FC',short:'TOF'},elahly:{name:' LDFC',short:'LFC'}};
 const FMT={league:'League',group:'Group Stage',knockout:'Knockout',group_knock:'Groups+KO',league_knock:'League+KO'};
 const SLBL={not_started:'Scheduled',live:'● LIVE',ht:'Half Time',ft:'Full Time',delayed:'Delayed',canceled:'Canceled'};
 const SCLS={not_started:'ss-ns',live:'ss-live',ht:'ss-ht',ft:'ss-ft',delayed:'ss-delayed',canceled:'ss-canceled'};
@@ -559,24 +565,33 @@ function renderGroup(el,lbl){
 /* ── BRACKET ── */
 function renderBracket(el){
   const kms=matches.filter(m=>m.stage==='knockout');
-  if(!kms.length){el.innerHTML=`<div class="card"><div class="empty"><span>🏆</span><p>Knockout bracket appears after group/league stage</p></div></div>`;return;}
-  const rounds=[...new Set(kms.map(m=>m.round))];
+  if(!kms.length){el.innerHTML=`<div class="card"><div class="empty"><span>🏆</span><p>Knockout bracket appears after group/league stage is complete</p></div></div>`;return;}
+
+  // Sort rounds by roundNum so earliest rounds appear first (left)
+  const roundMap=new Map();
+  kms.forEach(m=>{if(!roundMap.has(m.round))roundMap.set(m.round,m.roundNum||0);});
+  const rounds=[...roundMap.entries()].sort((a,b)=>a[1]-b[1]).map(e=>e[0]);
+
   el.innerHTML=`<div class="card" style="padding:0;overflow:hidden">
   <div class="bwrap"><div class="bracket">
-  ${rounds.map(rnd=>{
+  ${rounds.map((rnd,ri)=>{
+    const isLast=ri===rounds.length-1;
     const rms=kms.filter(m=>m.round===rnd).sort((a,b)=>(a.matchIdx||0)-(b.matchIdx||0));
-    return`<div class="b-round"><div class="b-rnd-hd">${rnd}</div><div class="b-slots">
+    return`<div class="b-round">
+    <div class="b-rnd-hd">${rnd}${isLast?' 🏆':''}</div>
+    <div class="b-slots">
     ${rms.map(m=>{
       const h=TM[m.homeTeam],a=m.awayTeam?TM[m.awayTeam]:null;
       const hw=m.status==='ft'&&m.homeScore>m.awayScore,aw=m.status==='ft'&&m.awayScore>m.homeScore;
-      return`<div class="b-match" onclick="openMM('${m.id}')">
-        <div class="b-team ${!m.homeTeam?'tbd':''} ${hw?'win':''}">${m.homeTeam?lg(m.homeTeam,22):'<span style="color:var(--t3);font-size:18px">?</span>'}
+      const isDone=m.status==='ft';
+      return`<div class="b-match-wrap"><div class="b-match ${isDone?'b-done':''}" onclick="openMM('${m.id}')">
+        <div class="b-team ${!m.homeTeam?'tbd':''} ${hw?'win':''}">${m.homeTeam?lg(m.homeTeam,22):'<span style="color:var(--t3);font-size:16px">?</span>'}
           <span style="flex:1;font-size:11px;font-weight:700">${h?.name||'TBD'}</span>
-          <span class="b-sc">${m.homeScore!=null?m.homeScore:''}</span></div>
-        <div class="b-team ${!m.awayTeam?'tbd':''} ${aw?'win':''}">${m.awayTeam?lg(m.awayTeam,22):'<span style="color:var(--t3);font-size:18px">?</span>'}
+          <span class="b-sc">${m.homeScore!=null?m.homeScore:'–'}</span></div>
+        <div class="b-team ${!m.awayTeam?'tbd':''} ${aw?'win':''}">${m.awayTeam?lg(m.awayTeam,22):'<span style="color:var(--t3);font-size:16px">?</span>'}
           <span style="flex:1;font-size:11px;font-weight:700">${a?.name||'TBD'}</span>
-          <span class="b-sc">${m.awayScore!=null?m.awayScore:''}</span></div>
-      </div>`;
+          <span class="b-sc">${m.awayScore!=null?m.awayScore:'–'}</span></div>
+      </div>${!isLast?'<div class="b-connector"></div>':''}</div>`;
     }).join('')}
     </div></div>`;
   }).join('')}

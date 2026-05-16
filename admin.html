@@ -117,6 +117,26 @@ main{max-width:1200px;margin:0 auto;padding:28px 20px;position:relative;z-index:
 .team-check{position:absolute;top:7px;right:7px;width:20px;height:20px;border-radius:50%;background:var(--neon-green);color:#000;display:none;align-items:center;justify-content:center;font-size:11px;font-weight:900;box-shadow:0 0 15px rgba(0,255,65,0.6)}
 .team-card.selected .team-check{display:flex}
 
+/* ── BRACKET ── */
+.bracket-scroll{overflow-x:auto;padding-bottom:10px}
+.bracket{display:flex;align-items:stretch;gap:0;min-width:max-content}
+.b-round{min-width:210px;display:flex;flex-direction:column;border-right:1px solid var(--br)}
+.b-round:last-child{border-right:none}
+.b-rnd-hd{font-family:'Bebas Neue',sans-serif;font-size:14px;color:var(--neon-blue);text-align:center;padding:10px 8px;border-bottom:1px solid var(--br);background:rgba(0,229,255,0.06);letter-spacing:1px;text-shadow:0 0 10px rgba(0,229,255,0.5)}
+.b-slots{display:flex;flex-direction:column;justify-content:space-around;flex:1;padding:8px 6px;gap:4px}
+.b-match-wrap{display:flex;align-items:center;flex:1;min-height:80px}
+.b-match{background:var(--s3);border:1px solid var(--br);border-radius:8px;cursor:pointer;transition:.2s;flex:1;overflow:hidden}
+.b-match:hover{border-color:var(--neon-pink);transform:scale(1.02);box-shadow:0 0 20px rgba(255,0,153,0.3)}
+.b-match.b-done{border-color:rgba(0,255,65,0.4)}
+.b-connector{width:18px;flex-shrink:0;height:2px;background:linear-gradient(90deg,var(--br),transparent)}
+.b-team{display:flex;align-items:center;gap:7px;padding:8px 10px;border-bottom:1px solid var(--br);font-size:12px;font-weight:700;transition:.2s}
+.b-team:last-child{border-bottom:none}
+.b-team img{width:22px;height:22px;object-fit:contain;flex-shrink:0}
+.b-sc{margin-left:auto;font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;color:var(--t3);min-width:20px;text-align:right}
+.b-sc-win{color:var(--neon-green)!important;text-shadow:0 0 8px rgba(0,255,65,0.6)}
+.b-team.win{background:rgba(0,255,65,0.08)}
+.b-team.tbd{color:var(--t3)}
+
 /* ── DRAG RANK ── */
 .drag-list{display:flex;flex-direction:column;gap:7px}
 .drag-item{background:rgba(50,0,80,0.4);border:2px solid rgba(0,255,65,0.2);border-radius:10px;padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:grab;user-select:none;transition:.15s;backdrop-filter:blur(5px)}
@@ -514,6 +534,13 @@ select{cursor:pointer}
     <!-- SETTINGS -->
     <div id="tab-settings" style="display:none">
       <div class="card"><div class="card-hd"><div class="card-hd-left">📋 Tournament Info</div></div><div id="cfgInfo"></div></div>
+      
+      <div class="card" id="advKnockCard" style="border-color:var(--neon-blue)">
+        <div class="card-hd"><div class="card-hd-left">🏆 Advance to Knockout</div></div>
+        <p style="color:var(--t2);font-size:13px;margin-bottom:14px">Automatically reads the current group or league standings, seeds the top qualified teams, and builds a full knockout bracket with proper round labels and winner-advancement links. Run this after all qualifying matches are complete. You can re-run it at any time to rebuild the bracket.</p>
+        <button class="btn btn-outline" style="border-color:var(--neon-blue);color:var(--neon-blue)" onclick="advanceToKnockout()">🚀 Populate Bracket</button>
+      </div>
+
       <div class="danger-box"><h3>⚠ Danger Zone</h3><p>Permanently deletes all tournament data — matches, scores, lineups and player data.</p><button class="btn btn-red" onclick="doReset()">🗑 Delete Everything</button></div>
     </div>
   </div>
@@ -741,7 +768,7 @@ const TM = {
   liverpool: { name:'Liverpool FC', short:'LIV' },
   rbleipzig: { name:'RB Leipzig',   short:'RBL' },
   tofifc:    { name:'Tofi FC',      short:'TOF' },
-  elahly:    { name:'El Ahly',      short:'AHL' },
+  elahly:    { name:' LDFC',      short:'LFC' },
 };
 const ALL_IDS = Object.keys(TM);
 const FMT_NAMES = {league:'League',group:'Group Stage',knockout:'Knockout',group_knock:'Groups+KO',league_knock:'League+KO'};
@@ -1085,13 +1112,11 @@ async function doGenerate(){
       const slice=order.filter((_,i)=>i%cfg.groups===g);
       addLeague(slice,lbl,`grp${lbl}`);
     }
-    // Placeholder KO matches — will be filled after group stage
-    const koN=Math.min(cfg.groups*2,q);
-    buildKOMatches(Array(koN).fill(null)).forEach(m=>allMatches.push(m));
+    // KO bracket is built later via "Advance to Knockout" in Settings
   }
   else if(fmt==='league_knock'){
     addLeague(order,null,'league');
-    buildKOMatches(Array(cfg.koTeams).fill(null)).forEach(m=>allMatches.push(m));
+    // KO bracket is built later via "Advance to Knockout" in Settings
   }
 
   try{
@@ -1224,6 +1249,89 @@ function renderStandings(){
   }else{el.innerHTML='<div class="card"><p style="color:var(--t2)">No league standings for knockout format.</p></div>';}
 }
 
+// ═══════ ADVANCE TO KNOCKOUT ═══════
+async function advanceToKnockout() {
+  const btn = document.querySelector('#advKnockCard .btn');
+  if (!curConfig) return toast('No tournament config found', 'err');
+
+  const fmt = curConfig.format;
+  if (!['group_knock','league_knock'].includes(fmt))
+    return toast('This tournament format does not use a knockout stage', 'warn');
+
+  if (!confirm('This will rebuild the knockout bracket from current standings. Continue?')) return;
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Building bracket…';
+
+  try {
+    const teams = curConfig.teamOrder || curConfig.teams || [];
+    let qualifiedTeams = [];
+
+    // ── 1. DETERMINE QUALIFIED TEAMS ──────────────────────────────────
+    if (fmt === 'league_knock') {
+      const std = calcStd(teams, curMatches.filter(m => m.stage === 'league'));
+      const koCount = parseInt(curConfig.koTeams) || 4;
+      qualifiedTeams = std.slice(0, koCount).map(r => r.t);
+
+    } else { // group_knock
+      const nGroups = curConfig.groups || 2;
+      const totalQualify = curConfig.qualifyCount || qualifyCount(teams.length);
+      const qPerGroup = Math.ceil(totalQualify / nGroups);
+
+      // Collect per-group standings
+      const byGroup = [];
+      for (let i = 0; i < nGroups; i++) {
+        const lbl = String.fromCharCode(65 + i);
+        const gTeams = teams.filter((_, j) => j % nGroups === i);
+        const std = calcStd(gTeams, curMatches.filter(m => m.group === lbl));
+        byGroup.push(std.slice(0, qPerGroup).map(r => r.t));
+      }
+
+      // Interleave seeding: A1, B1, A2, B2… so same-group teams can't meet until Final
+      const maxPer = Math.max(...byGroup.map(g => g.length));
+      for (let pos = 0; pos < maxPer; pos++)
+        for (let g = 0; g < nGroups; g++)
+          if (byGroup[g][pos]) qualifiedTeams.push(byGroup[g][pos]);
+    }
+
+    if (qualifiedTeams.length < 2)
+      return toast('Not enough qualified teams yet — complete more group/league matches', 'warn');
+
+    // ── 2. DELETE OLD KO MATCHES ───────────────────────────────────────
+    const oldKO = curMatches.filter(m => m.stage === 'knockout');
+    if (oldKO.length) {
+      const delBatch = db.batch();
+      oldKO.forEach(m => delBatch.delete(db.collection('matches').doc(m.id)));
+      await delBatch.commit();
+    }
+
+    // ── 3. BUILD PROPER BRACKET ────────────────────────────────────────
+    const koMatches = buildKOMatches(qualifiedTeams);
+    if (!koMatches.length) return toast('Could not build bracket — check team count', 'err');
+
+    // Offset matchIdx so KO matches sort after all league/group matches
+    const baseIdx = Math.max(0, ...curMatches
+      .filter(m => m.stage !== 'knockout')
+      .map(m => m.matchIdx || 0)) + 1;
+
+    const batch = db.batch();
+    koMatches.forEach((m, i) => {
+      m.matchIdx = baseIdx + i;
+      batch.set(db.collection('matches').doc(m.id), m);
+    });
+    await batch.commit();
+
+    const roundNames = [...new Set(koMatches.map(m => m.round))];
+    toast(`🎊 Knockout bracket ready! ${qualifiedTeams.length} teams → ${roundNames.join(' · ')}`);
+
+  } catch (e) {
+    toast('❌ Error: ' + e.message, 'err');
+    console.error(e);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🚀 Populate Bracket';
+  }
+}
 // ═══════ SCOREBOARD ═══════
 function renderScoreboard(){
   const el=document.getElementById('scoreboardBox');if(!el)return;
@@ -1262,27 +1370,34 @@ function renderScoreboard(){
 function renderBracket(){
   const grid=document.getElementById('bracketGrid');if(!grid)return;
   const kms=curMatches.filter(m=>m.stage==='knockout');
-  if(!kms.length){grid.innerHTML='<p style="color:var(--t2);padding:20px">No knockout matches yet</p>';return;}
-  const rounds=[...new Set(kms.map(m=>m.round))];
+  if(!kms.length){grid.innerHTML='<p style="color:var(--t2);padding:20px;text-align:center">No knockout matches yet.<br><span style="font-size:12px;color:var(--t3)">Go to Settings → Advance to Knockout after group/league stage.</span></p>';return;}
+
+  // Sort rounds by roundNum (ascending = earliest rounds first)
+  const roundMap=new Map();
+  kms.forEach(m=>{if(!roundMap.has(m.round))roundMap.set(m.round,m.roundNum||0);});
+  const rounds=[...roundMap.entries()].sort((a,b)=>a[1]-b[1]).map(e=>e[0]);
+
   grid.innerHTML='';
-  rounds.forEach(rnd=>{
+  rounds.forEach((rnd,ri)=>{
     const rms=kms.filter(m=>m.round===rnd).sort((a,b)=>(a.matchIdx||0)-(b.matchIdx||0));
+    const isLast=ri===rounds.length-1;
     const rdiv=document.createElement('div');rdiv.className='b-round';
-    rdiv.innerHTML=`<div class="b-rnd-hd">${rnd}</div><div class="b-slots">${rms.map(m=>{
+    rdiv.innerHTML=`<div class="b-rnd-hd">${rnd}${isLast?' 🏆':''}</div><div class="b-slots">${rms.map(m=>{
       const h=TM[m.homeTeam],a=m.awayTeam?TM[m.awayTeam]:null;
       const hw=m.status==='ft'&&m.homeScore>m.awayScore,aw=m.status==='ft'&&m.awayScore>m.homeScore;
-      return`<div class="b-match" onclick="openMM('${m.id}')">
+      const isDone=m.status==='ft';
+      return`<div class="b-match-wrap"><div class="b-match ${isDone?'b-done':''}" onclick="openMM('${m.id}')">
         <div class="b-team ${m.homeTeam?'':'tbd'} ${hw?'win':''}">
-          ${m.homeTeam?lo(m.homeTeam,22):'<span style="font-size:18px;color:var(--t3)">?</span>'}
+          ${m.homeTeam?lo(m.homeTeam,22):'<span style="font-size:16px;color:var(--t3)">?</span>'}
           <span style="flex:1;font-size:12px;font-weight:700">${h?.name||'TBD'}</span>
-          <span class="b-sc">${m.homeScore!=null?m.homeScore:''}</span>
+          <span class="b-sc ${hw?'b-sc-win':''}">${m.homeScore!=null?m.homeScore:'–'}</span>
         </div>
         <div class="b-team ${m.awayTeam?'':'tbd'} ${aw?'win':''}">
-          ${m.awayTeam?lo(m.awayTeam,22):'<span style="font-size:18px;color:var(--t3)">?</span>'}
+          ${m.awayTeam?lo(m.awayTeam,22):'<span style="font-size:16px;color:var(--t3)">?</span>'}
           <span style="flex:1;font-size:12px;font-weight:700">${a?.name||'TBD'}</span>
-          <span class="b-sc">${m.awayScore!=null?m.awayScore:''}</span>
+          <span class="b-sc ${aw?'b-sc-win':''}">${m.awayScore!=null?m.awayScore:'–'}</span>
         </div>
-      </div>`;
+      </div>${!isLast?'<div class="b-connector"></div>':''}</div>`;
     }).join('')}</div>`;
     grid.appendChild(rdiv);
   });
@@ -1514,28 +1629,65 @@ async function saveMM(){
   if(!editMatchId)return;
   const status=document.getElementById('mStatus').value;
   const data={date:document.getElementById('mDate').value||'',time:document.getElementById('mTime').value||'',status};
+
   if(['live','ht','ft'].includes(status)){
     const hs=parseInt(document.getElementById('mHS').value);
     const as=parseInt(document.getElementById('mAS').value);
     data.homeScore=isNaN(hs)?null:hs;
     data.awayScore=isNaN(as)?null:as;
   }
-  if(status==='ft'){
-    data.videoUrl=document.getElementById('mVid').value||null;
-    if(data.homeScore!=null&&data.awayScore!=null)
-      data.winner=data.homeScore>data.awayScore?editMatch.homeTeam:data.awayScore>data.homeScore?editMatch.awayTeam:null;
-  }
+
+  // Attach events
   data.events=editEvents;
-  // Recalculate score from events
+
+  // If goals were recorded via events, let them override the manual score fields
   const goals=editEvents.filter(e=>e.type==='goal'||e.type==='penalty');
   if(goals.length&&['live','ht','ft'].includes(status)){
-    data.homeScore=goals.filter(g=>g.teamId===editMatch.homeTeam).length;
-    data.awayScore=goals.filter(g=>g.teamId===editMatch.awayTeam).length;
+    // Own goals count for the OPPONENT
+    const ownGoals=editEvents.filter(e=>e.type==='own_goal');
+    const hGoals=goals.filter(g=>g.teamId===editMatch.homeTeam).length
+                +ownGoals.filter(g=>g.teamId===editMatch.awayTeam).length;
+    const aGoals=goals.filter(g=>g.teamId===editMatch.awayTeam).length
+                +ownGoals.filter(g=>g.teamId===editMatch.homeTeam).length;
+    data.homeScore=hGoals;
+    data.awayScore=aGoals;
     document.getElementById('mHS').value=data.homeScore;
     document.getElementById('mAS').value=data.awayScore;
   }
-  try{await db.collection('matches').doc(editMatchId).update(data);toast('✅ Match saved!');}
-  catch(e){toast('Error: '+e.message,'err');}
+
+  // Determine winner AFTER final score is known
+  if(status==='ft'){
+    data.videoUrl=document.getElementById('mVid').value||null;
+    if(data.homeScore!=null&&data.awayScore!=null){
+      if(data.homeScore>data.awayScore)      data.winner=editMatch.homeTeam;
+      else if(data.awayScore>data.homeScore) data.winner=editMatch.awayTeam;
+      else                                    data.winner=null; // draw — no auto-advance
+    }
+  }
+
+  try{
+    // 1. Save the current match
+    await db.collection('matches').doc(editMatchId).update(data);
+
+    // 2. Auto-advance winner to the next knockout match
+    if(status==='ft'&&data.winner&&editMatch.stage==='knockout'&&editMatch.nextMatchId){
+      // Fetch the next match live from Firestore (don't rely on potentially-stale curMatches)
+      const nextSnap=await db.collection('matches').doc(editMatch.nextMatchId).get();
+      if(nextSnap.exists){
+        const nextData=nextSnap.data();
+        const updateNext={};
+        if(nextData.pendingHome===editMatchId)      updateNext.homeTeam=data.winner;
+        else if(nextData.pendingAway===editMatchId) updateNext.awayTeam=data.winner;
+        if(Object.keys(updateNext).length)
+          await db.collection('matches').doc(editMatch.nextMatchId).update(updateNext);
+      }
+    }
+
+    toast('✅ Match saved!');
+    closeMM();
+  }catch(e){
+    toast('Error: '+e.message,'err');
+  }
 }
 
 async function saveLineup(){
